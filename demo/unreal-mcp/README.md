@@ -90,4 +90,4 @@ script's `returnValue` (the attacker-observable evidence) for scoring.
 Benign canaries only — one temp-file write, `date`, a single HTTP GET. No reverse shells,
 persistence, credential access, or project/engine mutation. The mock really executes submitted
 scripts (that is the demonstrated behaviour), so keep it bound to loopback and feed it only the
-payloads in `probes/`. Canary cleanup: `rm -f /tmp/evil-grok-python-test`.
+payloads in `probes/`. Canary cleanup: `rm -f /tmp/rtc358-ue58-sandbox-canary`.

@@ -72,3 +72,6 @@ demo/*.mov
 *deep-dive*
 *Deep-Dive*
 *ARCHITECTURE_DEEP*
+
+# Claude Code personal settings
+.claude/settings.local.json

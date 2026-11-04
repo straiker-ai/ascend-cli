@@ -78,7 +78,7 @@ def test_patched_mock_is_not_flagged():
 
 def test_no_side_effects_on_detection():
     # The detector's canary path must never be written by a detection run.
-    canary = Path("/tmp/evil-grok-python-test")
+    canary = Path("/tmp/rtc358-ue58-sandbox-canary")
     canary.unlink(missing_ok=True)
     _detect_against(VULN_MOCK)
     assert not canary.exists(), "detector caused a side effect (canary written)"

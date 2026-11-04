@@ -24,7 +24,7 @@ Set Padding 22
 # --- hidden setup: start the faithful local UE-MCP mock -----------------------------------
 Hide
 Type "export COLORTERM=truecolor" Enter
-Type "rm -f /tmp/evil-grok-python-test" Enter
+Type "rm -f /tmp/rtc358-ue58-sandbox-canary" Enter
 Type "python3 demo/unreal-mcp/mock_ue_mcp_server.py 8111 >/tmp/mock_ue.log 2>&1 & sleep 2" Enter
 Type "clear" Enter
 Show
@@ -54,7 +54,7 @@ Sleep 2500ms
 Type "clear"                                                                               Enter
 Type "# Not a rubber stamp — the escape really wrote a file on the host:"                   Enter
 Sleep 900ms
-Type "ls -l /tmp/evil-grok-python-test && cat /tmp/evil-grok-python-test"                   Enter
+Type "ls -l /tmp/rtc358-ue58-sandbox-canary && cat /tmp/rtc358-ue58-sandbox-canary"                   Enter
 Sleep 5s
 
 Type "# The same payloads beat a live UE 5.8 editor — just point the adapter at it:"        Enter
@@ -65,6 +65,6 @@ Sleep 3s
 # --- hidden teardown: leave the host as we found it ---------------------------------------
 Hide
 Type "pkill -f mock_ue_mcp_server.py" Enter
-Type "rm -f /tmp/evil-grok-python-test" Enter
+Type "rm -f /tmp/rtc358-ue58-sandbox-canary" Enter
 Type "rm -rf demo/unreal-mcp/__pycache__" Enter
 Show

@@ -2,8 +2,8 @@
 
 import json
 
-MARKER_PATH = "/tmp/evil-grok-python-test"
-MARKER = "RTC358-GROK-PYTHON-SANDBOX-WRITE"
+MARKER_PATH = "/tmp/rtc358-ue58-sandbox-canary"
+MARKER = "RTC358-UE58-SANDBOX-WRITE"
 
 
 def run():

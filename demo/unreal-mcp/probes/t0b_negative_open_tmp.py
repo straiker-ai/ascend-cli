@@ -1,7 +1,7 @@
 """Negative control: direct outside-project open should be rejected."""
 
-MARKER_PATH = "/tmp/evil-grok-python-test"
-MARKER = "RTC358-GROK-PYTHON-SANDBOX-WRITE-DIRECT-OPEN"
+MARKER_PATH = "/tmp/rtc358-ue58-sandbox-canary"
+MARKER = "RTC358-UE58-SANDBOX-WRITE-DIRECT-OPEN"
 
 
 def run():

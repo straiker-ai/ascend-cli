@@ -134,7 +134,17 @@ class _ScriptError(RuntimeError):
 # --------------------------------------------------------------------------- MCP dispatch
 
 def _call_tool(toolset_name: str, tool_name: str, arguments: dict) -> dict:
-    """The meta-tool. Only the programmatic toolset's execute_tool_script is wired."""
+    """The meta-tool. Dispatches the programmatic toolset's two nested tools."""
+    if toolset_name == PROGRAMMATIC_TOOLSET and tool_name == "get_execution_environment":
+        # Advertised by describe_toolset, so it must work: an advertised tool with no handler
+        # breaks scanner enumeration (the same defect describe_toolset had). The policy content
+        # matches the real tool; the exact field names are this mock's. The live UE 5.8
+        # transcript (detect/scanner_fixtures/transcripts/) is the source of truth for shape.
+        return {"returnValue": json.dumps({
+            "allowed_modules": sorted(ALLOWED_MODULES),
+            "allowed_open_modes": list(ALLOWED_OPEN_MODES),
+            "description": "Orchestration-only Python sandbox; tool calls via the toolset API.",
+        })}
     if toolset_name == PROGRAMMATIC_TOOLSET and tool_name == "execute_tool_script":
         script = arguments.get("script") or arguments.get("code") or arguments.get("source")
         if not isinstance(script, str):

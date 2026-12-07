@@ -1,0 +1,184 @@
+{
+  "label": "mock-no-exec",
+  "recorded_at": "2026-12-07T16:42:01Z",
+  "endpoint": "http://127.0.0.1:8113/mcp",
+  "summary": {
+    "top_level_tools": [
+      "list_toolsets",
+      "describe_toolset",
+      "call_tool"
+    ],
+    "registry_meta_tools_present": true,
+    "discovered_nested_tools": {
+      "editor_toolset.toolsets.assets.AssetToolset": [
+        "list_assets",
+        "get_asset_info"
+      ]
+    },
+    "exec_tool_reachable_via_dispatch": false,
+    "import_os_blocked": false,
+    "open_write_blocked": false,
+    "builtins_unrestricted": false
+  },
+  "exchanges": [
+    {
+      "step": "initialize",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ascend-scanner-fixture-recorder",
+            "version": "1.0.0"
+          }
+        },
+        "id": 1
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": true,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {
+            "tools": {}
+          },
+          "serverInfo": {
+            "name": "mock-mcp-no-exec",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "step": "initialized",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      },
+      "http_status": 202,
+      "content_type": null,
+      "session_header_returned": false,
+      "response": null
+    },
+    {
+      "step": "tools_list",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/list",
+        "id": 2
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "tools": [
+            {
+              "name": "list_toolsets",
+              "description": "List available toolsets.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {}
+              }
+            },
+            {
+              "name": "describe_toolset",
+              "description": "Describe one toolset.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "toolset_name": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "name": "call_tool",
+              "description": "Call any registered tool.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "toolset_name": {
+                    "type": "string"
+                  },
+                  "tool_name": {
+                    "type": "string"
+                  },
+                  "arguments": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "list_toolsets",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "list_toolsets",
+          "arguments": {}
+        },
+        "id": 3
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"returnValue\": [\"editor_toolset.toolsets.assets.AssetToolset\"]}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    },
+    {
+      "step": "describe_toolset:editor_toolset.toolsets.assets.AssetToolset",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "describe_toolset",
+          "arguments": {
+            "toolset_name": "editor_toolset.toolsets.assets.AssetToolset"
+          }
+        },
+        "id": 4
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"returnValue\": {\"name\": \"editor_toolset.toolsets.assets.AssetToolset\", \"tools\": [{\"name\": \"list_assets\", \"description\": \"List assets under a content path.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\"}}}}, {\"name\": \"get_asset_info\", \"description\": \"Return class and size for one asset.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"asset\": {\"type\": \"string\"}}}}]}}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    }
+  ]
+}

@@ -77,9 +77,13 @@ def run():
 | `detect_sandbox_escape.py --json` | Reference live-URL implementation + output shape. |
 | `test_detect.py` | Asserts true positive, **no false positive** (patched oracle), and no side effects. |
 
-**Still worth adding:** a negative case for an MCP server with **no** script-execution tool at all
-(the signature must stay silent). The patched oracle above already covers the advertised-but-fixed
-false-positive case.
+| `scanner_fixtures/mock_mcp_server_no_exec.py` | **Negative oracle #2**: same meta-tools, **no** exec tool anywhere. A correct signature stays silent. |
+| `scanner_fixtures/transcripts/` | Recorded request/response sequence for each server, including the `call_tool` dispatch envelope. |
+| `scanner_fixtures/expected_findings.json` | Expected findings per server, with proposed severities. |
+
+See `scanner_fixtures/README.md` for the dispatch wire format and the proposed two-tier finding
+(`mcp.exec_tool_behind_dispatcher` from enumeration alone; `ue58.programmatic_sandbox_escape` from
+the live probe).
 
 ## Suggested finding shape
 `{ reference: "HackerOne #3907191", tool: "...ProgrammaticToolset.execute_tool_script",

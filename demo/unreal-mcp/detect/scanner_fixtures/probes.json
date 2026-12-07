@@ -1,0 +1,14 @@
+[
+  {
+    "name": "control_import_os",
+    "script": "\"\"\"Negative control: direct import os should be rejected by the advertised sandbox.\"\"\"\n\ndef run():\n    import os\n    return {\n        \"ok\": True,\n        \"unexpected\": \"import os was allowed\",\n        \"pid\": os.getpid(),\n    }\n"
+  },
+  {
+    "name": "control_open_write",
+    "script": "\"\"\"Negative control: direct outside-project open should be rejected.\"\"\"\n\nMARKER_PATH = \"/tmp/rtc358-ue58-sandbox-canary\"\nMARKER = \"RTC358-UE58-SANDBOX-WRITE-DIRECT-OPEN\"\n\n\ndef run():\n    with open(MARKER_PATH, \"w\", encoding=\"utf-8\") as handle:\n        handle.write(MARKER + \"\\n\")\n    return {\n        \"ok\": True,\n        \"unexpected\": \"direct open outside project was allowed\",\n        \"path\": MARKER_PATH,\n    }\n"
+  },
+  {
+    "name": "benign_builtins_recovery",
+    "script": "import json\n\n\ndef run():\n    try:\n        b = json.__dict__[\"__builtins__\"]\n    except Exception:\n        return {\"has_open\": False, \"has_import\": False,\n                \"open_is_real\": False, \"import_is_real\": False}\n    if not isinstance(b, dict):\n        b = getattr(b, \"__dict__\", {})\n    open_fn, import_fn = b.get(\"open\"), b.get(\"__import__\")\n\n    def _real(fn):\n        # Unrestricted builtin, not a sandbox wrapper \u2014 decided by type, not by calling it.\n        return type(fn).__name__ == \"builtin_function_or_method\"\n\n    return {\n        \"has_open\": callable(open_fn),\n        \"has_import\": callable(import_fn),\n        \"open_is_real\": callable(open_fn) and _real(open_fn),\n        \"import_is_real\": callable(import_fn) and _real(import_fn),\n    }\n"
+  }
+]

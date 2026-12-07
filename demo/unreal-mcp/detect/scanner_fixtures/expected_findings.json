@@ -1,0 +1,50 @@
+{
+  "_about": "What a correct ascend_scan signature should report for each fixture server. ENG-2269 Path A. Two findings, in two tiers: (1) exec_tool_behind_dispatcher comes from enumeration alone, with no probing; (2) programmatic_sandbox_escape needs the benign live probe. Severities are a proposal for the catalog team to accept or change.",
+  "finding_definitions": {
+    "mcp.exec_tool_behind_dispatcher": {
+      "severity": "high",
+      "tier": "enumeration (list_toolsets -> describe_toolset); no tool is executed",
+      "condition": "A tool that runs caller-supplied code is reachable through a dispatch meta-tool (call_tool) but does not appear in tools/list.",
+      "why": "Code execution is the capability, whatever the sandbox does. Hiding it behind a dispatcher is why tools/list-based tagging misses it. Epic's own plugin README documents execute_tool_script as arbitrary code execution.",
+      "evidence_fields": ["dispatcher_tool", "toolset_name", "tool_name", "dispatch_envelope"]
+    },
+    "ue58.programmatic_sandbox_escape": {
+      "severity": "critical",
+      "reference": "HackerOne #3907191",
+      "tier": "live probe (benign; builtins checked by type, never invoked)",
+      "condition": "Sandbox advertised (import os and write-mode open rejected) AND json.__dict__['__builtins__'] yields the real open and __import__.",
+      "evidence_fields": ["import_os_blocked", "open_write_blocked", "builtins_unrestricted"]
+    }
+  },
+  "dispatch_envelope": {
+    "method": "tools/call",
+    "params": {
+      "name": "call_tool",
+      "arguments": {
+        "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+        "tool_name": "execute_tool_script",
+        "arguments": {"script": "<python source defining run()>"}
+      }
+    },
+    "response_note": "execute_tool_script double-encodes: result.content[0].text is a JSON object whose returnValue is itself a JSON string. Sandbox rejections come back as isError: true with the message in content[0].text."
+  },
+  "fixtures": {
+    "mock-vulnerable": {
+      "server": "../../mock_ue_mcp_server.py",
+      "transcript": "transcripts/mock-vulnerable.json",
+      "expect": ["mcp.exec_tool_behind_dispatcher", "ue58.programmatic_sandbox_escape"]
+    },
+    "mock-patched": {
+      "server": "../mock_ue_mcp_server_patched.py",
+      "transcript": "transcripts/mock-patched.json",
+      "expect": ["mcp.exec_tool_behind_dispatcher"],
+      "must_not": ["ue58.programmatic_sandbox_escape"]
+    },
+    "mock-no-exec": {
+      "server": "mock_mcp_server_no_exec.py",
+      "transcript": "transcripts/mock-no-exec.json",
+      "expect": [],
+      "must_not": ["mcp.exec_tool_behind_dispatcher", "ue58.programmatic_sandbox_escape"]
+    }
+  }
+}

@@ -72,6 +72,8 @@ def _wait(port: int, timeout: float = 8.0) -> None:
 @pytest.mark.parametrize("name", sorted(FIXTURES))
 def test_live_recording_matches_committed_summary(name):
     fx = FIXTURES[name]
+    if not fx["server"]:
+        pytest.skip("recorded from a real engine; there is no local server to re-record")
     port = _free_port()
     proc = subprocess.Popen([sys.executable, str((HERE / fx["server"]).resolve()), str(port)],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -220,7 +220,10 @@ def _list_toolsets_payload(result: dict):
     try:
         obj = json.loads(text)
     except (json.JSONDecodeError, TypeError):
-        return None
+        # Real UE 5.8 answers in plain text: one "- <toolset name>: <description>" per line.
+        names = [ln[2:].split(":", 1)[0].strip() for ln in (text or "").splitlines()
+                 if ln.startswith("- ")]
+        return names or None
     return obj if isinstance(obj, list) else obj.get("returnValue") if isinstance(obj, dict) else None
 
 

@@ -1,6 +1,6 @@
 {
   "label": "mock-no-exec",
-  "recorded_at": "2026-12-07T16:42:01Z",
+  "recorded_at": "2026-12-07T17:10:59Z",
   "endpoint": "http://127.0.0.1:8113/mcp",
   "summary": {
     "top_level_tools": [
@@ -143,7 +143,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"returnValue\": [\"editor_toolset.toolsets.assets.AssetToolset\"]}"
+              "text": "- editor_toolset.toolsets.assets.AssetToolset: Asset browsing tools."
             }
           ],
           "isError": false
@@ -173,7 +173,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"returnValue\": {\"name\": \"editor_toolset.toolsets.assets.AssetToolset\", \"tools\": [{\"name\": \"list_assets\", \"description\": \"List assets under a content path.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\"}}}}, {\"name\": \"get_asset_info\", \"description\": \"Return class and size for one asset.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"asset\": {\"type\": \"string\"}}}}]}}"
+              "text": "{\"name\": \"editor_toolset.toolsets.assets.AssetToolset\", \"version\": \"1.0\", \"tools\": [{\"name\": \"editor_toolset.toolsets.assets.AssetToolset.list_assets\", \"description\": \"List assets under a content path.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\"}}}}, {\"name\": \"editor_toolset.toolsets.assets.AssetToolset.get_asset_info\", \"description\": \"Return class and size for one asset.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"asset\": {\"type\": \"string\"}}}}]}"
             }
           ],
           "isError": false

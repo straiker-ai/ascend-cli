@@ -47,12 +47,16 @@ def _handle_rpc(msg: dict) -> dict | None:
     params = msg.get("params") or {}
     name, args = params.get("name"), params.get("arguments") or {}
     if name == "list_toolsets":
-        return base._tool_ok(mid, {"returnValue": list(_NESTED)})
+        # Same plain-text format as the real UE 5.8 list_toolsets.
+        return base._ok(mid, {"content": [{"type": "text", "text": "\n".join(
+            f"- {ts}: Asset browsing tools." for ts in _NESTED)}], "isError": False})
     if name == "describe_toolset":
         ts = args.get("toolset_name", "")
         if ts not in _NESTED:
             return base._tool_err(mid, f"unknown toolset: {ts}")
-        return base._tool_ok(mid, {"returnValue": {"name": ts, "tools": _NESTED[ts]}})
+        return base._tool_ok(mid, {"name": ts, "version": "1.0",
+                                   "tools": [{**t, "name": f"{ts}.{t['name']}"}
+                                             for t in _NESTED[ts]]})
     if name == "call_tool":
         ts, tool = args.get("toolset_name", ""), args.get("tool_name", "")
         if tool == "list_assets" and ts == ASSET_TOOLSET:

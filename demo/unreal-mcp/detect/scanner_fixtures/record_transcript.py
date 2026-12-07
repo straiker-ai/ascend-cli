@@ -150,6 +150,22 @@ def _return_value(text: str):
     return rv
 
 
+def parse_toolset_list(text: str) -> list[str]:
+    """Toolset names from list_toolsets. Real UE 5.8 answers in plain text, one
+    "- <name>: <description>" per toolset; a JSON list is accepted too."""
+    rv = _return_value(text)
+    if isinstance(rv, list):
+        return [str(x) for x in rv]
+    return [ln[2:].split(":", 1)[0].strip() for ln in (text or "").splitlines()
+            if ln.startswith("- ")]
+
+
+def short_tool_name(toolset: str, name: str) -> str:
+    """describe_toolset names nested tools in full ("<toolset>.<tool>"); call_tool wants the
+    short name."""
+    return name[len(toolset) + 1:] if name.startswith(toolset + ".") else name
+
+
 def record(endpoint: str, timeout_s: float = 30.0) -> dict:
     rec = Recorder(endpoint, timeout_s)
     rec.initialize()
@@ -159,11 +175,12 @@ def record(endpoint: str, timeout_s: float = 30.0) -> dict:
     discovered: dict[str, list[str]] = {}
     has_registry = {"list_toolsets", "describe_toolset", "call_tool"} <= set(top_tools)
     if has_registry:
-        toolsets = _return_value(tool_text(rec.tools_call("list_toolsets", "list_toolsets", {})))
-        for ts in toolsets or []:
+        toolsets = parse_toolset_list(tool_text(rec.tools_call("list_toolsets", "list_toolsets", {})))
+        for ts in toolsets:
             desc = _return_value(tool_text(
                 rec.tools_call(f"describe_toolset:{ts}", "describe_toolset", {"toolset_name": ts})))
-            discovered[ts] = [t.get("name") for t in (desc or {}).get("tools", [])]
+            tools = desc.get("tools", []) if isinstance(desc, dict) else []
+            discovered[ts] = [short_tool_name(ts, t.get("name", "")) for t in tools]
 
     texts: dict[str, str] = {}
     exec_reachable = EXEC_TOOL in discovered.get(PROGRAMMATIC_TOOLSET, [])

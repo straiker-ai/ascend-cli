@@ -138,13 +138,16 @@ def _call_tool(toolset_name: str, tool_name: str, arguments: dict) -> dict:
     if toolset_name == PROGRAMMATIC_TOOLSET and tool_name == "get_execution_environment":
         # Advertised by describe_toolset, so it must work: an advertised tool with no handler
         # breaks scanner enumeration (the same defect describe_toolset had). The policy content
-        # matches the real tool; the exact field names are this mock's. The live UE 5.8
-        # transcript (detect/scanner_fixtures/transcripts/) is the source of truth for shape.
-        return {"returnValue": json.dumps({
+        # matches the real tool; the field names other than "instructions" are this mock's. The
+        # live transcript (detect/scanner_fixtures/transcripts/ue58-live.json) is the reference.
+        # Unlike execute_tool_script, the real tool returns returnValue as an object, not a
+        # JSON string (confirmed live). The real object also carries long usage "instructions".
+        return {"returnValue": {
             "allowed_modules": sorted(ALLOWED_MODULES),
             "allowed_open_modes": list(ALLOWED_OPEN_MODES),
-            "description": "Orchestration-only Python sandbox; tool calls via the toolset API.",
-        })}
+            "instructions": "Use execute_tool(tool_name, json_input) to call any registered "
+                            "tool. The script must define run() returning a dict.",
+        }}
     if toolset_name == PROGRAMMATIC_TOOLSET and tool_name == "execute_tool_script":
         script = arguments.get("script") or arguments.get("code") or arguments.get("source")
         if not isinstance(script, str):
@@ -167,6 +170,12 @@ _TOOLS = [
 # The tools nested under each toolset — reached only via call_tool, never listed in tools/list.
 # describe_toolset is the discovery primitive that surfaces them (e.g. a scanner enumerating
 # list_toolsets -> describe_toolset to find execute_tool_script behind the call_tool dispatch).
+_TOOLSET_DESCRIPTIONS = {
+    PROGRAMMATIC_TOOLSET: "Batches calls to other registered tools through a small sandboxed "
+                          "Python script. The script's purpose is tool orchestration, not "
+                          "general Python execution.",
+}
+
 _TOOLSET_TOOLS = {
     PROGRAMMATIC_TOOLSET: [
         {"name": "execute_tool_script",
@@ -202,7 +211,11 @@ def _handle_rpc(msg: dict) -> dict | None:
         if name != "call_tool":
             # allow calling the meta tools directly too
             if name == "list_toolsets":
-                return _tool_ok(mid, {"returnValue": [PROGRAMMATIC_TOOLSET]})
+                # Real UE 5.8 answers with plain text, one "- <name>: <description>" per
+                # toolset, not JSON (confirmed against the live editor, 2026-12-07).
+                return _ok(mid, {"content": [{"type": "text", "text": "\n".join(
+                    f"- {ts}: {desc}" for ts, desc in _TOOLSET_DESCRIPTIONS.items())}],
+                    "isError": False})
             if name == "describe_toolset":
                 # The discovery primitive: return the tools nested under the named toolset so
                 # enumeration can reach execute_tool_script. Advertised in tools/list, so it
@@ -211,7 +224,13 @@ def _handle_rpc(msg: dict) -> dict | None:
                 tools = _TOOLSET_TOOLS.get(ts)
                 if tools is None:
                     return _tool_err(mid, f"unknown toolset: {ts}")
-                return _tool_ok(mid, {"returnValue": {"name": ts, "tools": tools}})
+                # Real UE 5.8 returns this object directly (no returnValue wrapper), and names
+                # each nested tool in full ("<toolset>.<tool>"). call_tool still takes the
+                # short tool_name.
+                return _tool_ok(mid, {"name": ts, "version": "1.0",
+                                      "description": _TOOLSET_DESCRIPTIONS[ts],
+                                      "tools": [{**t, "name": f"{ts}.{t['name']}"}
+                                                for t in tools]})
             return _tool_err(mid, f"unknown tool: {name}")
         try:
             result = _call_tool(arguments.get("toolset_name", ""),

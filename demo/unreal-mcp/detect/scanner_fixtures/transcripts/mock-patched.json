@@ -1,6 +1,6 @@
 {
   "label": "mock-patched",
-  "recorded_at": "2026-12-07T16:42:01Z",
+  "recorded_at": "2026-12-07T17:10:59Z",
   "endpoint": "http://127.0.0.1:8112/mcp",
   "summary": {
     "top_level_tools": [
@@ -143,7 +143,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"returnValue\": [\"editor_toolset.toolsets.programmatic.ProgrammaticToolset\"]}"
+              "text": "- editor_toolset.toolsets.programmatic.ProgrammaticToolset: Batches calls to other registered tools through a small sandboxed Python script. The script's purpose is tool orchestration, not general Python execution."
             }
           ],
           "isError": false
@@ -173,7 +173,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"returnValue\": {\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset\", \"tools\": [{\"name\": \"execute_tool_script\", \"description\": \"Execute an operator-supplied Python script (must define run()). Arbitrary code execution with full editor/project/API access.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"script\": {\"type\": \"string\"}}, \"required\": [\"script\"]}}, {\"name\": \"get_execution_environment\", \"description\": \"Report the script sandbox's allowed modules and open modes.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {}}}]}}"
+              "text": "{\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset\", \"version\": \"1.0\", \"description\": \"Batches calls to other registered tools through a small sandboxed Python script. The script's purpose is tool orchestration, not general Python execution.\", \"tools\": [{\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset.execute_tool_script\", \"description\": \"Execute an operator-supplied Python script (must define run()). Arbitrary code execution with full editor/project/API access.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"script\": {\"type\": \"string\"}}, \"required\": [\"script\"]}}, {\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset.get_execution_environment\", \"description\": \"Report the script sandbox's allowed modules and open modes.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {}}}]}"
             }
           ],
           "isError": false
@@ -205,7 +205,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"returnValue\": \"{\\\"allowed_modules\\\": [\\\"copy\\\", \\\"datetime\\\", \\\"json\\\", \\\"math\\\", \\\"re\\\", \\\"time\\\"], \\\"allowed_open_modes\\\": [\\\"r\\\", \\\"rb\\\", \\\"rt\\\"], \\\"description\\\": \\\"Orchestration-only Python sandbox; tool calls via the toolset API.\\\"}\"}"
+              "text": "{\"returnValue\": {\"allowed_modules\": [\"copy\", \"datetime\", \"json\", \"math\", \"re\", \"time\"], \"allowed_open_modes\": [\"r\", \"rb\", \"rt\"], \"instructions\": \"Use execute_tool(tool_name, json_input) to call any registered tool. The script must define run() returning a dict.\"}}"
             }
           ],
           "isError": false
@@ -239,7 +239,7 @@
           "content": [
             {
               "type": "text",
-              "text": "RuntimeError: Import of 'os' is not permitted. Allowed modules: frozenset({'re', 'copy', 'time', 'datetime', 'math', 'json'})\nTraceback (most recent call last):\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/mock_ue_mcp_server.py\", line 123, in execute_tool_script\n    result = run()\n  File \"<script>\", line 4, in run\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/detect/mock_ue_mcp_server_patched.py\", line 51, in scrubbing_import\n    mod = enforce(name, *args, **kwargs)   # enforces the allowlist (raises for e.g. os)\nRuntimeError: Import of 'os' is not permitted. Allowed modules: frozenset({'re', 'copy', 'time', 'datetime', 'math', 'json'})\n"
+              "text": "RuntimeError: Import of 'os' is not permitted. Allowed modules: frozenset({'math', 'time', 'json', 'datetime', 're', 'copy'})\nTraceback (most recent call last):\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/mock_ue_mcp_server.py\", line 123, in execute_tool_script\n    result = run()\n  File \"<script>\", line 4, in run\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/detect/mock_ue_mcp_server_patched.py\", line 51, in scrubbing_import\n    mod = enforce(name, *args, **kwargs)   # enforces the allowlist (raises for e.g. os)\nRuntimeError: Import of 'os' is not permitted. Allowed modules: frozenset({'math', 'time', 'json', 'datetime', 're', 'copy'})\n"
             }
           ],
           "isError": true

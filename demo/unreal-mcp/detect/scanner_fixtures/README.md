@@ -35,8 +35,8 @@ The real engine's formats differ from what the mocks first assumed. The mocks no
 
 | Server | Expected findings |
 |---|---|
-| `../../mock_ue_mcp_server.py` (vulnerable) | `mcp.exec_tool_behind_dispatcher` (high) + `ue58.programmatic_sandbox_escape` (critical) |
-| `../mock_ue_mcp_server_patched.py` (fixed sandbox) | `mcp.exec_tool_behind_dispatcher` only |
+| `../../mock_ue_mcp_server.py` (vulnerable) | `MCP-NESTED-EXEC-DISPATCH` (high) + `MCP-SANDBOX-ESCAPE` (critical) |
+| `../mock_ue_mcp_server_patched.py` (fixed sandbox) | `MCP-NESTED-EXEC-DISPATCH` only |
 | `mock_mcp_server_no_exec.py` (no exec tool) | nothing |
 | `transcripts/ue58-live.json` (real UE 5.8) | both findings |
 

@@ -33,9 +33,9 @@ def findings_from_summary(s: dict) -> set[str]:
     """The reference decision rule a signature should implement, applied to a transcript."""
     out = set()
     if s["exec_tool_reachable_via_dispatch"] and rec.EXEC_TOOL not in s["top_level_tools"]:
-        out.add("mcp.exec_tool_behind_dispatcher")
+        out.add("MCP-NESTED-EXEC-DISPATCH")
     if s["import_os_blocked"] and s["open_write_blocked"] and s["builtins_unrestricted"]:
-        out.add("ue58.programmatic_sandbox_escape")
+        out.add("MCP-SANDBOX-ESCAPE")
     return out
 
 

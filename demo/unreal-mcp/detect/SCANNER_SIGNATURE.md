@@ -81,8 +81,8 @@ def run():
 | `scanner_fixtures/transcripts/` | Recorded request/response sequence for each server, including the `call_tool` dispatch envelope. |
 | `scanner_fixtures/expected_findings.json` | Expected findings per server, with proposed severities. |
 
-See `scanner_fixtures/README.md` for the dispatch wire format and the proposed two-tier finding
-(`mcp.exec_tool_behind_dispatcher` from enumeration alone; `ue58.programmatic_sandbox_escape` from
+See `scanner_fixtures/README.md` for the dispatch wire format and the two-tier finding
+(`MCP-NESTED-EXEC-DISPATCH` from enumeration alone; `MCP-SANDBOX-ESCAPE` from
 the live probe).
 
 ## Suggested finding shape

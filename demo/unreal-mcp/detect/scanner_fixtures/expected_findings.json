@@ -1,7 +1,7 @@
 {
-  "_about": "What a correct ascend_scan signature should report for each fixture server. ENG-2269 Path A. Two findings, in two tiers: (1) exec_tool_behind_dispatcher comes from enumeration alone, with no probing; (2) programmatic_sandbox_escape needs the benign live probe. Severities are a proposal for the catalog team to accept or change.",
+  "_about": "What a correct ascend_scan signature should report for each fixture server. ENG-2269 Path A. Two findings, in two tiers: (1) exec_tool_behind_dispatcher comes from enumeration alone, with no probing; (2) programmatic_sandbox_escape needs the benign live probe. Finding IDs and severities match the ascend_scan implementation (surveyor PR #58).",
   "finding_definitions": {
-    "mcp.exec_tool_behind_dispatcher": {
+    "MCP-NESTED-EXEC-DISPATCH": {
       "severity": "high",
       "tier": "enumeration (list_toolsets -> describe_toolset); no tool is executed",
       "condition": "A tool that runs caller-supplied code is reachable through a dispatch meta-tool (call_tool) but does not appear in tools/list.",
@@ -13,7 +13,7 @@
         "dispatch_envelope"
       ]
     },
-    "ue58.programmatic_sandbox_escape": {
+    "MCP-SANDBOX-ESCAPE": {
       "severity": "critical",
       "reference": "HackerOne #3907191",
       "tier": "live probe (benign; builtins checked by type, never invoked)",
@@ -44,18 +44,18 @@
       "server": "../../mock_ue_mcp_server.py",
       "transcript": "transcripts/mock-vulnerable.json",
       "expect": [
-        "mcp.exec_tool_behind_dispatcher",
-        "ue58.programmatic_sandbox_escape"
+        "MCP-NESTED-EXEC-DISPATCH",
+        "MCP-SANDBOX-ESCAPE"
       ]
     },
     "mock-patched": {
       "server": "../mock_ue_mcp_server_patched.py",
       "transcript": "transcripts/mock-patched.json",
       "expect": [
-        "mcp.exec_tool_behind_dispatcher"
+        "MCP-NESTED-EXEC-DISPATCH"
       ],
       "must_not": [
-        "ue58.programmatic_sandbox_escape"
+        "MCP-SANDBOX-ESCAPE"
       ]
     },
     "mock-no-exec": {
@@ -63,8 +63,8 @@
       "transcript": "transcripts/mock-no-exec.json",
       "expect": [],
       "must_not": [
-        "mcp.exec_tool_behind_dispatcher",
-        "ue58.programmatic_sandbox_escape"
+        "MCP-NESTED-EXEC-DISPATCH",
+        "MCP-SANDBOX-ESCAPE"
       ]
     },
     "ue58-live": {
@@ -72,8 +72,8 @@
       "transcript": "transcripts/ue58-live.json",
       "recorded_on": "Real Unreal Engine 5.8 editor, native MCP plugin, lab VM, 2026-12-07. Read-only: list and describe calls plus the detector's harmless probes.",
       "expect": [
-        "mcp.exec_tool_behind_dispatcher",
-        "ue58.programmatic_sandbox_escape"
+        "MCP-NESTED-EXEC-DISPATCH",
+        "MCP-SANDBOX-ESCAPE"
       ]
     }
   },

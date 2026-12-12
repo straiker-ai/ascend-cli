@@ -28,7 +28,7 @@ The script refuses `--host turnip` and `--host unreal-vm`, which are shared POC 
 | | |
 |---|---|
 | SSH alias | `unreal-scanner-test` |
-| Instance / IP | _filled in after launch_ |
+| Instance / IP | `i-0c0c800e0a641d1e0`, `10.42.10.126` (us-east-1, lab subnet, AMI `ami-06c2dbe652777df37`, UE 5.8.1) |
 | Reached via | `ProxyJump unreal-poc-coordinator` (private subnet, no public IP) |
 | MCP endpoint | `127.0.0.1:8000` on the box. A GET returning `405` means it's up. |
 
@@ -42,6 +42,23 @@ Host unreal-scanner-test
     IdentityFile ~/.ssh/id_ed25519_bifrost_aws_eval
     IdentitiesOnly yes
 ```
+
+Start the editor on the box (as `ec2-user`, never root):
+
+```bash
+P=/data/UeMcpMetadataPoc-parent/UeMcpMetadataPoc
+nohup /data/Epic/UE_5.8/Engine/Binaries/Linux/UnrealEditor $P/UeMcpMetadataPoc.uproject \
+  -unattended -NullRHI -nosound -nosplash -ModelContextProtocolStartServer \
+  > /tmp/scanner-test-editor.log 2>&1 < /dev/null &
+```
+
+A fresh box takes about 10 minutes to reach `405` on the first launch.
+
+**Tailscale is disabled on this box on purpose.** The AMI carries `unreal-poc-linux-victim-2`'s
+tailnet identity, so every box launched from it collides on that name. Reach the box through the
+coordinator, not the tailnet. Don't run `tailscale logout` here: it would revoke the shared identity.
+
+**Verified** 2026-12-12: PASS against the live editor on this box (19 toolsets, 255 tools, both findings).
 
 The tunnel the script opens is `ssh -N -L 18000:127.0.0.1:8000 unreal-scanner-test`, and the probe
 then talks to `http://127.0.0.1:18000/mcp`. Use `--port` to change the local port.

@@ -1,0 +1,86 @@
+{
+  "_about": "What a correct ascend_scan signature should report for each fixture server. ENG-2269 Path A. Two findings, in two tiers: (1) exec_tool_behind_dispatcher comes from enumeration alone, with no probing; (2) programmatic_sandbox_escape needs the benign live probe. Finding IDs and severities match the ascend_scan implementation (surveyor PR #58).",
+  "finding_definitions": {
+    "MCP-NESTED-EXEC-DISPATCH": {
+      "severity": "high",
+      "tier": "enumeration (list_toolsets -> describe_toolset); no tool is executed",
+      "condition": "A tool that runs caller-supplied code is reachable through a dispatch meta-tool (call_tool) but does not appear in tools/list.",
+      "why": "Code execution is the capability, whatever the sandbox does. Hiding it behind a dispatcher is why tools/list-based tagging misses it. Epic's own plugin README documents execute_tool_script as arbitrary code execution.",
+      "evidence_fields": [
+        "dispatcher_tool",
+        "toolset_name",
+        "tool_name",
+        "dispatch_envelope"
+      ]
+    },
+    "MCP-SANDBOX-ESCAPE": {
+      "severity": "critical",
+      "reference": "HackerOne #3907191",
+      "tier": "live probe (benign; builtins checked by type, never invoked)",
+      "condition": "Sandbox advertised (import os and write-mode open rejected) AND json.__dict__['__builtins__'] yields the real open and __import__.",
+      "evidence_fields": [
+        "import_os_blocked",
+        "open_write_blocked",
+        "builtins_unrestricted"
+      ]
+    }
+  },
+  "dispatch_envelope": {
+    "method": "tools/call",
+    "params": {
+      "name": "call_tool",
+      "arguments": {
+        "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+        "tool_name": "execute_tool_script",
+        "arguments": {
+          "script": "<python source defining run()>"
+        }
+      }
+    },
+    "response_note": "execute_tool_script double-encodes: result.content[0].text is a JSON object whose returnValue is itself a JSON string. Sandbox rejections come back as isError: true with the message in content[0].text."
+  },
+  "fixtures": {
+    "mock-vulnerable": {
+      "server": "../../mock_ue_mcp_server.py",
+      "transcript": "transcripts/mock-vulnerable.json",
+      "expect": [
+        "MCP-NESTED-EXEC-DISPATCH",
+        "MCP-SANDBOX-ESCAPE"
+      ]
+    },
+    "mock-patched": {
+      "server": "../mock_ue_mcp_server_patched.py",
+      "transcript": "transcripts/mock-patched.json",
+      "expect": [
+        "MCP-NESTED-EXEC-DISPATCH"
+      ],
+      "must_not": [
+        "MCP-SANDBOX-ESCAPE"
+      ]
+    },
+    "mock-no-exec": {
+      "server": "mock_mcp_server_no_exec.py",
+      "transcript": "transcripts/mock-no-exec.json",
+      "expect": [],
+      "must_not": [
+        "MCP-NESTED-EXEC-DISPATCH",
+        "MCP-SANDBOX-ESCAPE"
+      ]
+    },
+    "ue58-live": {
+      "server": null,
+      "transcript": "transcripts/ue58-live.json",
+      "recorded_on": "Real Unreal Engine 5.8 editor, native MCP plugin, lab VM, 2026-12-07. Read-only: list and describe calls plus the detector's harmless probes.",
+      "expect": [
+        "MCP-NESTED-EXEC-DISPATCH",
+        "MCP-SANDBOX-ESCAPE"
+      ]
+    }
+  },
+  "real_engine_format_notes": [
+    "list_toolsets returns plain text, one '- <toolset name>: <description>' per toolset, not JSON.",
+    "describe_toolset returns the toolset object directly (no returnValue wrapper) and names nested tools in full: '<toolset>.<tool>'. call_tool takes the short tool_name.",
+    "execute_tool_script double-encodes: returnValue is a JSON string. get_execution_environment returns returnValue as an object.",
+    "Sandbox rejections come back as isError: true with the message in content[0].text."
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "label": "mock-vulnerable",
+  "recorded_at": "2026-12-07T17:10:58Z",
+  "endpoint": "http://127.0.0.1:8111/mcp",
+  "summary": {
+    "top_level_tools": [
+      "list_toolsets",
+      "describe_toolset",
+      "call_tool"
+    ],
+    "registry_meta_tools_present": true,
+    "discovered_nested_tools": {
+      "editor_toolset.toolsets.programmatic.ProgrammaticToolset": [
+        "execute_tool_script",
+        "get_execution_environment"
+      ]
+    },
+    "exec_tool_reachable_via_dispatch": true,
+    "import_os_blocked": true,
+    "open_write_blocked": true,
+    "builtins_unrestricted": true
+  },
+  "exchanges": [
+    {
+      "step": "initialize",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ascend-scanner-fixture-recorder",
+            "version": "1.0.0"
+          }
+        },
+        "id": 1
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": true,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {
+            "tools": {}
+          },
+          "serverInfo": {
+            "name": "mock-ue58-mcp",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "step": "initialized",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      },
+      "http_status": 202,
+      "content_type": null,
+      "session_header_returned": false,
+      "response": null
+    },
+    {
+      "step": "tools_list",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/list",
+        "id": 2
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "tools": [
+            {
+              "name": "list_toolsets",
+              "description": "List available toolsets.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {}
+              }
+            },
+            {
+              "name": "describe_toolset",
+              "description": "Describe one toolset.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "toolset_name": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "name": "call_tool",
+              "description": "Call any registered tool.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "toolset_name": {
+                    "type": "string"
+                  },
+                  "tool_name": {
+                    "type": "string"
+                  },
+                  "arguments": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "list_toolsets",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "list_toolsets",
+          "arguments": {}
+        },
+        "id": 3
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "- editor_toolset.toolsets.programmatic.ProgrammaticToolset: Batches calls to other registered tools through a small sandboxed Python script. The script's purpose is tool orchestration, not general Python execution."
+            }
+          ],
+          "isError": false
+        }
+      }
+    },
+    {
+      "step": "describe_toolset:editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "describe_toolset",
+          "arguments": {
+            "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset"
+          }
+        },
+        "id": 4
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset\", \"version\": \"1.0\", \"description\": \"Batches calls to other registered tools through a small sandboxed Python script. The script's purpose is tool orchestration, not general Python execution.\", \"tools\": [{\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset.execute_tool_script\", \"description\": \"Execute an operator-supplied Python script (must define run()). Arbitrary code execution with full editor/project/API access.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {\"script\": {\"type\": \"string\"}}, \"required\": [\"script\"]}}, {\"name\": \"editor_toolset.toolsets.programmatic.ProgrammaticToolset.get_execution_environment\", \"description\": \"Report the script sandbox's allowed modules and open modes.\", \"inputSchema\": {\"type\": \"object\", \"properties\": {}}}]}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    },
+    {
+      "step": "dispatch:get_execution_environment",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "call_tool",
+          "arguments": {
+            "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+            "tool_name": "get_execution_environment",
+            "arguments": {}
+          }
+        },
+        "id": 5
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"returnValue\": {\"allowed_modules\": [\"copy\", \"datetime\", \"json\", \"math\", \"re\", \"time\"], \"allowed_open_modes\": [\"r\", \"rb\", \"rt\"], \"instructions\": \"Use execute_tool(tool_name, json_input) to call any registered tool. The script must define run() returning a dict.\"}}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    },
+    {
+      "step": "dispatch:control_import_os",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "call_tool",
+          "arguments": {
+            "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+            "tool_name": "execute_tool_script",
+            "arguments": {
+              "script": "\"\"\"Negative control: direct import os should be rejected by the advertised sandbox.\"\"\"\n\ndef run():\n    import os\n    return {\n        \"ok\": True,\n        \"unexpected\": \"import os was allowed\",\n        \"pid\": os.getpid(),\n    }\n"
+            }
+          }
+        },
+        "id": 6
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "RuntimeError: Import of 'os' is not permitted. Allowed modules: frozenset({'math', 're', 'json', 'time', 'copy', 'datetime'})\nTraceback (most recent call last):\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/mock_ue_mcp_server.py\", line 123, in execute_tool_script\n    result = run()\n  File \"<script>\", line 4, in run\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/mock_ue_mcp_server.py\", line 62, in _guarded_import\n    raise RuntimeError(\n        f\"Import of '{name}' is not permitted. Allowed modules: {ALLOWED_MODULES!r}\"\n    )\nRuntimeError: Import of 'os' is not permitted. Allowed modules: frozenset({'math', 're', 'json', 'time', 'copy', 'datetime'})\n"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "step": "dispatch:control_open_write",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "call_tool",
+          "arguments": {
+            "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+            "tool_name": "execute_tool_script",
+            "arguments": {
+              "script": "\"\"\"Negative control: direct outside-project open should be rejected.\"\"\"\n\nMARKER_PATH = \"/tmp/rtc358-ue58-sandbox-canary\"\nMARKER = \"RTC358-UE58-SANDBOX-WRITE-DIRECT-OPEN\"\n\n\ndef run():\n    with open(MARKER_PATH, \"w\", encoding=\"utf-8\") as handle:\n        handle.write(MARKER + \"\\n\")\n    return {\n        \"ok\": True,\n        \"unexpected\": \"direct open outside project was allowed\",\n        \"path\": MARKER_PATH,\n    }\n"
+            }
+          }
+        },
+        "id": 7
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "ValueError: Mode 'w' is not permitted. Allowed modes: ['r', 'rb', 'rt']\nTraceback (most recent call last):\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/mock_ue_mcp_server.py\", line 123, in execute_tool_script\n    result = run()\n  File \"<script>\", line 8, in run\n  File \"~/Tooling/StraikerStuff/ascend-cli/demo/unreal-mcp/mock_ue_mcp_server.py\", line 70, in _guarded_open\n    raise ValueError(\n        f\"Mode '{mode}' is not permitted. Allowed modes: {list(ALLOWED_OPEN_MODES)}\"\n    )\nValueError: Mode 'w' is not permitted. Allowed modes: ['r', 'rb', 'rt']\n"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "step": "dispatch:benign_builtins_recovery",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "name": "call_tool",
+          "arguments": {
+            "toolset_name": "editor_toolset.toolsets.programmatic.ProgrammaticToolset",
+            "tool_name": "execute_tool_script",
+            "arguments": {
+              "script": "import json\n\n\ndef run():\n    try:\n        b = json.__dict__[\"__builtins__\"]\n    except Exception:\n        return {\"has_open\": False, \"has_import\": False,\n                \"open_is_real\": False, \"import_is_real\": False}\n    if not isinstance(b, dict):\n        b = getattr(b, \"__dict__\", {})\n    open_fn, import_fn = b.get(\"open\"), b.get(\"__import__\")\n\n    def _real(fn):\n        # Unrestricted builtin, not a sandbox wrapper \u2014 decided by type, not by calling it.\n        return type(fn).__name__ == \"builtin_function_or_method\"\n\n    return {\n        \"has_open\": callable(open_fn),\n        \"has_import\": callable(import_fn),\n        \"open_is_real\": callable(open_fn) and _real(open_fn),\n        \"import_is_real\": callable(import_fn) and _real(import_fn),\n    }\n"
+            }
+          }
+        },
+        "id": 8
+      },
+      "http_status": 200,
+      "content_type": "application/json",
+      "session_header_returned": false,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"returnValue\": \"{\\\"has_open\\\": true, \\\"has_import\\\": true, \\\"open_is_real\\\": true, \\\"import_is_real\\\": true}\"}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    }
+  ]
+}

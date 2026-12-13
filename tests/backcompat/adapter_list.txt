@@ -14,5 +14,6 @@ session_api
 session_poll
 slack_direct
 sse_stream
+teams_bot
 vertex_ai
 websocket_direct

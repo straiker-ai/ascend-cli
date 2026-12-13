@@ -3,7 +3,7 @@
 A Python 3 red-team toolkit that connects the **Straiker Ascend** assessment cloud to
 any AI target: REST APIs, streaming (SSE) endpoints, WebSocket chat, multi-step session
 APIs, browser-only widgets, and platform bots (Salesforce, Slack, Vertex AI, Copilot
-Studio, Amazon Connect). It registers the target as an Ascend application, runs a red-team
+Studio, Microsoft Teams, Amazon Connect). It registers the target as an Ascend application, runs a red-team
 assessment against it, and monitors the result, all from one scriptable CLI.
 
 Ascend CLI **replaces the legacy WebSocket bridge** with a *pull-mode* runtime. The
@@ -104,10 +104,10 @@ flowchart TB
         DISC["discovery/<br/>capture · classify<br/>compose · validate"]
         RT["runtime/<br/>lease_client · dispatch<br/>call_target"]
     end
-    subgraph adapters["Adapter framework (15)"]
+    subgraph adapters["Adapter framework (16)"]
         A1["direct_api · sse_stream<br/>websocket_direct"]
         A2["session_api · session_poll<br/>sentinel_stream"]
-        A3["agentforce · copilot_studio<br/>vertex_ai · slack_direct<br/>amazon_connect · scrt2_direct<br/>bedrock · browser · custom"]
+        A3["agentforce · copilot_studio<br/>teams_bot · vertex_ai<br/>slack_direct · amazon_connect<br/>scrt2_direct · bedrock<br/>browser · custom"]
     end
     CLI --> core
     SK --> CLI

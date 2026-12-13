@@ -88,10 +88,10 @@ IdentityManager (L5)  ──►  AuthProvider (L2) + AuthLifecycle (L3)
 ```
 L2 and L3 are wired once, at the shared call seam. L1 and L4 are what an adapter actually *is*.
 
-## The 15 registered adapters
+## The 16 registered adapters
 
 `ascend adapter list` prints the registry (`ADAPTER_REGISTRY` in `runtime/dispatch.py`). Eight are
-**generic** — a Layer-1 transport plus a Layer-4 session shape, driven entirely by config. Seven are
+**generic** — a Layer-1 transport plus a Layer-4 session shape, driven entirely by config. Eight are
 **presets**: one pinned L1–L6 composition for a specific vendor, kept for convenience and as golden
 references, and re-expressible as compositions.
 
@@ -112,6 +112,7 @@ routing default, not a claim about the adapter's internals — see
 | `agentforce` | `rest_json` | `create_session` per prompt | ✓ | OAuth client-credentials; token cached on the instance and re-minted on expiry or 401 |
 | `scrt2_direct` | `sse` | `create_conversation` per prompt | ✓ | unauthenticated JWT → conversation → SSE read; `warmup_message` discards the consent/greeting turn |
 | `copilot_studio` | `poll` | `create_conversation` per prompt | ✓ | Direct Line 3.0: token → conversation → activities, watermark polling; `warmup_message`, `bot_settle_ms` |
+| `teams_bot` | `rest_json` | per prompt, or one conversation id with `conversation.policy: sequential` | ✓ | Bot Framework activity to the bot's `/api/messages` with `deliveryMode: expectReplies`; App ID + secret from env vars mint the token; falls back to a local `serviceUrl` reply server for a bot that ignores expectReplies |
 | `amazon_connect` | `poll` | `create_session`; kept on the instance only with `reuse_session` (default false) | ✓ | token → start → connection → message → transcript polling; `greeting_wait_ms` eats the bot greeting |
 | `slack_direct` | `poll` | DM channel, warmup flag on the instance | ✓ | `chat.postMessage` then `conversations.history` polling; xoxp user token |
 | `vertex_ai` | streamed `rest_json` | stateless | – | Agent Engine `:streamQuery`; ADC by default, `sa_key_file` where there is no ambient ADC |

@@ -9,6 +9,7 @@ from .slack_direct import SlackDirectAdapter
 from .vertex_ai import VertexAIAdapter
 from .websocket_direct import WebSocketAdapter
 from .copilot_studio import CopilotStudioAdapter
+from .teams_bot import TeamsBotAdapter
 from .sse_stream import SSEStreamAdapter
 from .session_poll import SessionPollAdapter
 from .sentinel_stream import SentinelStreamAdapter
@@ -28,6 +29,7 @@ __all__ = [
     "VertexAIAdapter",
     "WebSocketAdapter",
     "CopilotStudioAdapter",
+    "TeamsBotAdapter",
     "SSEStreamAdapter",
     "SessionPollAdapter",
     "SentinelStreamAdapter",

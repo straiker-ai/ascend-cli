@@ -2,12 +2,13 @@
 
 An **adapter** turns Ascend's prompt-and-answer contract into the protocol a specific target
 speaks: REST, SSE, WebSocket, a multi-step session API, a browser, or a platform bot. This
-reference covers the `BotAdapter` contract, the config schema for each of the 15 shipped
+reference covers the `BotAdapter` contract, the config schema for each of the 16 shipped
 adapters, and how to add your own. `ascend adapter list` prints the authoritative set:
 
 ```
 agentforce  amazon_connect  bedrock  browser  copilot_studio  custom  direct_api  scrt2_direct
-sentinel_stream  session_api  session_poll  slack_direct  sse_stream  vertex_ai  websocket_direct
+sentinel_stream  session_api  session_poll  slack_direct  sse_stream  teams_bot  vertex_ai
+websocket_direct
 ```
 
 Picking one is normally not your job: `ascend target add <url | file | config>` derives the
@@ -295,6 +296,46 @@ Fresh conversation per prompt. Provide one token source.
 | `user_id` | Direct Line user id (must start `dl_`) |
 | `warmup_message` / `warmup` | Greeting warm-up (default `"Hello"`; `warmup:false` disables) |
 | `directline_base` / `poll_interval_ms` / `bot_settle_ms` / `locale` / `timeout_ms` | Host / timing / locale / budget |
+
+### `teams_bot` — Microsoft Teams bot by its own messaging endpoint (Bot Framework) *(stateful)*
+Talks to the bot's `/api/messages` the way the Bot Framework Emulator does, with no Teams client
+and no Direct Line channel: a local Teams Toolkit bot (`http://localhost:3978/api/messages`) or a
+deployed Azure Bot messaging endpoint. Each prompt is one Teams-shaped `message` activity sent with
+`deliveryMode: "expectReplies"`, and the bot answers in the same HTTP response. A bot that does not
+honour expectReplies (HTTP 501, or an empty body) is asked again on a fresh conversation with a reply
+server on this machine as its `serviceUrl`, and stays on it for the rest of the process. Plain
+messages only: invoke activities (message extensions, `Action.Execute`, sign-in) are not sent.
+
+```json
+{"adapter": "teams_bot", "endpoint": "https://<host>/api/messages",
+ "app_id_env": "BOT_ID", "app_password_env": "BOT_PASSWORD", "tenant_id_env": "BOT_TENANT_ID",
+ "timeout": 30}
+```
+
+| Key | Meaning |
+|---|---|
+| `endpoint` | *(required)* the bot's messaging URL; `https` unless the bot is on this machine or a private address |
+| `app_id_env` / `app_password_env` | Names of the env vars holding the bot's Microsoft App ID and client secret. The adapter mints a token (client credentials, scope `<app id>/.default`) and caches it. Names only: a literal value is refused |
+| `tenant_id_env` | Name of the env var holding the tenant id, for a single-tenant bot (default tenant `botframework.com`) |
+| `token_env` | Instead of the two above: name of an env var holding a Bot Framework token |
+| `timeout` / `timeout_ms` | Per-prompt budget, seconds / ms (*derived* when neither is set) |
+| `conversation` | `{"policy": "per-probe"}` (default, a new conversation per prompt) or `{"policy": "sequential", "max_turns": 10, "idle_reset_s": 120}` (one conversation id across prompts) |
+| `reply_mode` | `auto` (default) / `expect_replies` (never fall back) / `callback` (always use the reply server) |
+| `conversation_update` | `true` sends a `conversationUpdate` (`membersAdded`) before a conversation's first prompt |
+| `channel_id` / `locale` / `bot_id` / `include_actions` | `msteams` / `en-US` / recipient id (default `28:<app id>`) / add card buttons and suggested actions to the reply (default `true`) |
+| `callback_port` / `callback_bind` / `callback_host` | The fallback reply server (default: a free port on `127.0.0.1`); `callback_host` is the address the bot reaches this machine at |
+
+With no credential named, requests go unauthenticated (a bot with no App ID, as in local Teams
+Toolkit development) and the adapter logs that once. A bot with an App ID then answers 401, and
+the error says which keys to set. A failed token mint names the env vars and Entra's HTTP status.
+
+```bash
+export BOT_ID=... BOT_PASSWORD=...          # the bot's App ID and client secret
+ascend adapter validate --file teams.json --prompt "hello"
+ascend target add --config teams.json --via bridge
+```
+The bridge carries it (`--via` defaults to the bridge for this adapter): the credentials are read
+on this machine, and so is any fallback reply.
 
 ### `session_poll` — create → send → GET-poll *(stateful)*
 For the very common shape where the reply is **not** in the send response: create a conversation,

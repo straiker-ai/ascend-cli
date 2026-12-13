@@ -464,10 +464,11 @@ def _spec_from_config(args, api):
 
 # Auth kinds resolved locally by runtime/layers/auth.py. The platform cannot run them.
 DYNAMIC_AUTH_KINDS = ("oauth2", "csrf", "derived_multihop")
-# Adapters that can only ever run on this machine: a Python module the operator wrote, and a
-# driven browser. Nothing generated can stand in for them, so they are the two shapes the (deprecated)
-# bridge still carries by default.
-LOCAL_ONLY_ADAPTERS = ("custom", "browser")
+# Adapters that can only ever run on this machine: a Python module the operator wrote, a driven
+# browser, and a Teams bot (its credentials are environment variables here, and a bot that does not
+# answer expectReplies calls back to a reply server here). Nothing generated can stand in for them,
+# so they are the shapes the (deprecated) bridge still carries by default.
+LOCAL_ONLY_ADAPTERS = ("custom", "browser", "teams_bot")
 BRIDGE_DEPRECATION = ("the local bridge is deprecated: a hosted adaptor on a direct app is the "
                       "default, and nothing then runs on this machine")
 

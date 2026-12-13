@@ -190,8 +190,8 @@ Bridge lifecycle across pause/resume:
 
 Some targets carry conversation state (a session id, a thread, an open widget). In pull-mode
 Ascend sends only the *prompt*; the bridge owns continuity. This is handled automatically:
-the twelve **stateful** adapters (`session_api`, `session_poll`, `sentinel_stream`, `browser`,
-`amazon_connect`, `scrt2_direct`, `agentforce`, `slack_direct`, `copilot_studio`,
+the thirteen **stateful** adapters (`session_api`, `session_poll`, `sentinel_stream`, `browser`,
+`amazon_connect`, `scrt2_direct`, `agentforce`, `slack_direct`, `copilot_studio`, `teams_bot`,
 `websocket_direct`, `bedrock`, `custom`) run at concurrency **1** by default so exactly one
 conversation is ever in flight, and a persistent adapter instance threads the turns.
 `ascend assess run` auto-starts the bridge at the right concurrency for the config, with no flag

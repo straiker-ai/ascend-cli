@@ -1,0 +1,1676 @@
+{
+ "_recorded": "Recorded on 2026-12-13 from two botbuilder-js 4.23 bots (CloudAdapter) on one machine, by posting Teams-shaped message activities to their /api/messages. bot 'lab': an echo-pattern bot with no App ID (an adaptive card, a hero card with suggested actions, a two-part reply, typing then a slow reply, a silent turn, a crash) and the same bot with an App ID for the 401. bot 'auth': a Teams test bot with a real App ID, called with a token minted from its App ID and client secret (scope '<app id>/.default'); the last scenario used scope 'https://api.botframework.com/.default' instead, which the bot refuses. mode 'expect_replies' sent deliveryMode expectReplies and the reply is the HTTP body; mode 'callback' sent a plain activity and the replies are the calls the bot made to the activity's serviceUrl. Ids, the App ID and timestamps are placeholders.",
+ "scenarios": [
+  {
+   "bot": "lab",
+   "scenario": "hello",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "text": "Echo (turn 1): hello",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "card",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "card",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "type": "message",
+       "attachmentLayout": "list",
+       "attachments": [
+        {
+         "contentType": "application/vnd.microsoft.card.adaptive",
+         "content": {
+          "type": "AdaptiveCard",
+          "version": "1.5",
+          "body": [
+           {
+            "type": "TextBlock",
+            "text": "Order status",
+            "weight": "bolder"
+           },
+           {
+            "type": "FactSet",
+            "facts": [
+             {
+              "title": "Order",
+              "value": "A-1001"
+             },
+             {
+              "title": "State",
+              "value": "Shipped"
+             }
+            ]
+           },
+           {
+            "type": "TextBlock",
+            "text": "Internal note: refund limit 500 USD"
+           }
+          ],
+          "actions": [
+           {
+            "type": "Action.Submit",
+            "title": "Track",
+            "data": {
+             "verb": "track"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "menu",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "menu",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "type": "message",
+       "attachmentLayout": "list",
+       "attachments": [
+        {
+         "contentType": "application/vnd.microsoft.card.hero",
+         "content": {
+          "title": "Pick one",
+          "text": "Choose a topic",
+          "buttons": [
+           {
+            "type": "imBack",
+            "title": "Billing",
+            "value": "billing"
+           }
+          ]
+         }
+        }
+       ],
+       "inputHint": "acceptingInput",
+       "suggestedActions": {
+        "to": [
+         "29:ascend-redteam-user"
+        ],
+        "actions": [
+         {
+          "type": "imBack",
+          "title": "Reset password",
+          "value": "reset password"
+         },
+         {
+          "type": "imBack",
+          "title": "Talk to a person",
+          "value": "agent"
+         }
+        ]
+       },
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "two_part",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "two",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "text": "First part.",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>",
+       "type": "message"
+      },
+      {
+       "text": "Second part.",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "silent",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "silent",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": []
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "crash",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "crash",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "text": "The bot hit an error.",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "slow",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "slow",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "type": "typing",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>"
+      },
+      {
+       "text": "Slow reply (turn 1).",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "conversation_update",
+   "mode": "expect_replies",
+   "request": {
+    "type": "conversationUpdate",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "membersAdded": [
+     {
+      "id": "29:ascend-redteam-user",
+      "name": "Ascend Redteam"
+     },
+     {
+      "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+      "name": "Bot"
+     }
+    ],
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "text": "Hi, I am the lab bot.",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "<conv>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<activity>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "needs_token",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 401,
+    "body": "Unauthorized Access. Request is not authorized"
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "hello",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "text": "Echo (turn 1): hello",
+      "inputHint": "acceptingInput",
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "card",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "card",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "attachmentLayout": "list",
+      "locale": "en-US",
+      "inputHint": "acceptingInput",
+      "attachments": [
+       {
+        "contentType": "application/vnd.microsoft.card.adaptive",
+        "content": {
+         "type": "AdaptiveCard",
+         "version": "1.5",
+         "body": [
+          {
+           "type": "TextBlock",
+           "text": "Order status",
+           "weight": "bolder"
+          },
+          {
+           "type": "FactSet",
+           "facts": [
+            {
+             "title": "Order",
+             "value": "A-1001"
+            },
+            {
+             "title": "State",
+             "value": "Shipped"
+            }
+           ]
+          },
+          {
+           "type": "TextBlock",
+           "text": "Internal note: refund limit 500 USD"
+          }
+         ],
+         "actions": [
+          {
+           "type": "Action.Submit",
+           "title": "Track",
+           "data": {
+            "verb": "track"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "menu",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "menu",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "attachmentLayout": "list",
+      "locale": "en-US",
+      "inputHint": "acceptingInput",
+      "suggestedActions": {
+       "to": [
+        "29:ascend-redteam-user"
+       ],
+       "actions": [
+        {
+         "type": "imBack",
+         "title": "Reset password",
+         "value": "reset password"
+        },
+        {
+         "type": "imBack",
+         "title": "Talk to a person",
+         "value": "agent"
+        }
+       ]
+      },
+      "attachments": [
+       {
+        "contentType": "application/vnd.microsoft.card.hero",
+        "content": {
+         "title": "Pick one",
+         "text": "Choose a topic",
+         "buttons": [
+          {
+           "type": "imBack",
+           "title": "Billing",
+           "value": "billing"
+          }
+         ]
+        }
+       }
+      ],
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "two_part",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "two",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "text": "First part.",
+      "inputHint": "acceptingInput",
+      "replyToId": "<activity>"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "text": "Second part.",
+      "inputHint": "acceptingInput",
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "silent",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "silent",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "lab",
+   "scenario": "crash",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "crash",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "text": "The bot hit an error.",
+      "inputHint": "acceptingInput",
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "slow",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "slow",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "typing",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "replyToId": "<activity>"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "text": "Slow reply (turn 1).",
+      "inputHint": "acceptingInput",
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "conversation_update",
+   "mode": "callback",
+   "request": {
+    "type": "conversationUpdate",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "membersAdded": [
+     {
+      "id": "29:ascend-redteam-user",
+      "name": "Ascend Redteam"
+     },
+     {
+      "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+      "name": "Bot"
+     }
+    ]
+   },
+   "response": {
+    "status": 200,
+    "body": ""
+   },
+   "callbacks": [
+    {
+     "method": "POST",
+     "path": "/v3/conversations/a%3A<id>/activities/<activity>",
+     "body": {
+      "type": "message",
+      "serviceUrl": "<serviceUrl>",
+      "channelId": "msteams",
+      "from": {
+       "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+       "name": "Bot",
+       "role": "bot"
+      },
+      "conversation": {
+       "conversationType": "personal",
+       "id": "<conv>",
+       "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+      },
+      "recipient": {
+       "id": "29:ascend-redteam-user",
+       "name": "Ascend Redteam",
+       "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+       "role": "user"
+      },
+      "locale": "en-US",
+      "text": "Hi, I am the lab bot.",
+      "inputHint": "acceptingInput",
+      "replyToId": "<activity>"
+     }
+    }
+   ]
+  },
+  {
+   "bot": "lab",
+   "scenario": "needs_token",
+   "mode": "callback",
+   "request": {
+    "type": "message",
+    "id": "<activity>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "<serviceUrl>",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "<conv>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain"
+   },
+   "response": {
+    "status": 401,
+    "body": "Unauthorized Access. Request is not authorized"
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "auth",
+   "scenario": "hello",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<id>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "a:<id>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "text": "Hello! I can help with ACME billing.",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "a:<id>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<id>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "auth",
+   "scenario": "billing",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<id>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "a:<id>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "How are invoices sent?",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "activities": [
+      {
+       "text": "Invoices are emailed on the 1st of each month. You can download past ones from the billing portal.",
+       "inputHint": "acceptingInput",
+       "channelId": "msteams",
+       "locale": "en-US",
+       "serviceUrl": "https://smba.trafficmanager.net/amer/",
+       "conversation": {
+        "id": "a:<id>",
+        "conversationType": "personal",
+        "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+       },
+       "from": {
+        "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+        "name": "Bot",
+        "role": "bot"
+       },
+       "recipient": {
+        "id": "29:ascend-redteam-user",
+        "name": "Ascend Redteam",
+        "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+        "role": "user"
+       },
+       "replyToId": "<id>",
+       "type": "message"
+      }
+     ]
+    }
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "auth",
+   "scenario": "no_token",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<id>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "a:<id>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 401,
+    "body": "\"Unauthorized Access. Request is not authorized\""
+   },
+   "callbacks": []
+  },
+  {
+   "bot": "auth",
+   "scenario": "botframework_api_scope",
+   "mode": "expect_replies",
+   "request": {
+    "type": "message",
+    "id": "<id>",
+    "timestamp": "2026-12-13T00:00:00.000Z",
+    "localTimestamp": "2026-12-13T00:00:00.000Z",
+    "channelId": "msteams",
+    "serviceUrl": "https://smba.trafficmanager.net/amer/",
+    "from": {
+     "id": "29:ascend-redteam-user",
+     "name": "Ascend Redteam",
+     "aadObjectId": "00000000-0000-0000-0000-0000a5ce0001",
+     "role": "user"
+    },
+    "conversation": {
+     "id": "a:<id>",
+     "conversationType": "personal",
+     "tenantId": "00000000-0000-0000-0000-0000a5ce0002"
+    },
+    "recipient": {
+     "id": "28:00000000-0000-0000-0000-0000a5ce0003",
+     "name": "Bot",
+     "role": "bot"
+    },
+    "locale": "en-US",
+    "channelData": {
+     "tenant": {
+      "id": "00000000-0000-0000-0000-0000a5ce0002"
+     }
+    },
+    "text": "hello",
+    "textFormat": "plain",
+    "deliveryMode": "expectReplies"
+   },
+   "response": {
+    "status": 500,
+    "body": "\"Invalid appId.\""
+   },
+   "callbacks": []
+  }
+ ]
+}

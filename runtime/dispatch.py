@@ -41,7 +41,7 @@ from adapters import (  # noqa: F401  (lifted framework, all registered below)
     BotAdapter, DirectAPIAdapter, SessionAPIAdapter, BrowserAdapter,
     AmazonConnectAdapter, SCRT2DirectAdapter, AgentforceAdapter,
     SlackDirectAdapter, VertexAIAdapter, WebSocketAdapter,
-    CopilotStudioAdapter, SSEStreamAdapter, SessionPollAdapter,
+    CopilotStudioAdapter, TeamsBotAdapter, SSEStreamAdapter, SessionPollAdapter,
     SentinelStreamAdapter, BedrockAdapter, CustomModuleAdapter,
 )
 
@@ -58,6 +58,7 @@ ADAPTER_REGISTRY: Dict[str, type] = {
     "vertex_ai": VertexAIAdapter,
     "websocket_direct": WebSocketAdapter,
     "copilot_studio": CopilotStudioAdapter,
+    "teams_bot": TeamsBotAdapter,        # a Teams / Bot Framework bot, by its /api/messages
     "sse_stream": SSEStreamAdapter,
     "session_poll": SessionPollAdapter,
     "sentinel_stream": SentinelStreamAdapter,
@@ -71,6 +72,7 @@ STATEFUL_ADAPTERS = {
     "session_api", "browser", "amazon_connect", "scrt2_direct",
     "agentforce", "slack_direct", "copilot_studio", "websocket_direct", "session_poll", "sentinel_stream", "custom",
     "bedrock",   # agent/agentcore modes thread a runtime session id -> run sequentially
+    "teams_bot",  # one Bot Framework conversation id per conversation; turns must not interleave
 }
 
 # Common field names a rendered probe body uses to carry the prompt text.

@@ -102,7 +102,7 @@ flowchart TB
         RT["runtime/<br/>lease · dispatch<br/>adapters"]
         ENT["reporting/<br/>SARIF · CI gate"]
     end
-    AD["adapters (15)<br/>rest · sse · websocket · session · poll<br/>sentinel · browser · custom<br/>platform presets"]
+    AD["adapters (16)<br/>rest · sse · websocket · session · poll<br/>sentinel · browser · custom<br/>platform presets"]
     CLI --> core
     SK --> CLI
     MCP -.->|exec --json| CLI

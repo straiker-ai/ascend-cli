@@ -1,6 +1,6 @@
 # Bespoke targets — the local-shim escape hatch
 
-The 15 shipped adapters natively cover HTTP request/response, streaming (SSE, NDJSON, WebSocket and
+The 16 shipped adapters natively cover HTTP request/response, streaming (SSE, NDJSON, WebSocket and
 marker-framed plain-text bodies), multi-step session APIs, create-send-then-poll transcripts,
 browser widgets, the model providers, and the vendor platforms — the ~95% you actually meet. For
 the rare target that doesn't fit that shape, **don't grow the bridge around it.** Wrap it behind a

@@ -55,6 +55,21 @@ them is visible at a glance. A growing Regressions section is a process signal, 
 
 ### Added
 
+- **`teams_bot`: a Microsoft Teams (Bot Framework) bot by its own messaging endpoint.** A
+  built-in adapter that posts a Teams-shaped `message` activity to the bot's `/api/messages` with
+  `deliveryMode: "expectReplies"` and reads the reply from the same HTTP response, so a Teams bot
+  is onboarded and tested with the CLI alone (`ascend adapter validate --file teams.json`,
+  `ascend target add --config teams.json --via bridge`). Credentials are env var names only
+  (`app_id_env`, `app_password_env`, optional `tenant_id_env`, or `token_env`); the adapter mints
+  the token the way the Bot Framework Emulator does (client credentials, scope `<app id>/.default`)
+  and caches it. With no credential it sends unauthenticated and logs that once. A bot that does
+  not honour expectReplies is asked again with a reply server on this machine as its `serviceUrl`.
+  Plain messages only; no invoke activities. Errors name what happened: the env var and Entra's
+  HTTP status for a failed token mint, an unreachable bot, a 401 with the keys to set, no reply
+  within the timeout. `teams_bot` runs on this machine (`--via auto` picks the bridge for it).
+  **Back-compat note:** `ascend adapter list` (and `target types`) prints one more line,
+  `teams_bot`; every other line is unchanged. The frozen `adapter_list` baseline was re-recorded
+  for that line only.
 - **Read-only published-profile preparation.** `target prepare` exports a complete
   symbolic HTTP contract and bounded private sanitized source captures for an
   explicitly expected supported profile. Recognized supported inspection results

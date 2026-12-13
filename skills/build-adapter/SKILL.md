@@ -193,6 +193,7 @@ bug when it happens.
 | Salesforce Agentforce, authenticated | `agentforce` | Needs JWT-format bearer tokens enabled and an agent that is not type "Agentforce (Default)"; mints and re-mints its own credential |
 | Salesforce public chat widget | `scrt2_direct` | The unauthenticated path — do not reach for it when the org has a real Agent API |
 | Microsoft Copilot Studio | `copilot_studio` | Three credential sources (token endpoint, Direct Line secret, pre-minted bearer). Entra-gated bots need the delegated token, not the secret |
+| Microsoft Teams bot (Bot Framework `/api/messages`) | `teams_bot` | A bot with an App ID answers 401 until `app_id_env` and `app_password_env` name its App ID and client secret. Plain messages only: message extensions and `Action.Execute` cards are invokes it does not send |
 | Amazon Connect chat | `amazon_connect` | Participant/connection tokens are short-lived by design; the poll budget is separate from the request timeout |
 | Slack-hosted bot | `slack_direct` | Needs a `xoxp` user token and replies arrive on a thread, so the read is a poll, not a response |
 | Vertex AI / Agent Engine | `vertex_ai` | Defaults to ADC. Some orgs block service-account keys by policy, so ADC is the only route |

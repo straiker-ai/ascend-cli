@@ -432,8 +432,8 @@ def test_observed_facts_keep_native_profile_mechanics_and_exact_source_locations
     assert "purpose" not in out["facts"] and "purpose" not in out["facts"]["sources"]
 
 
-@pytest.mark.parametrize("mode", ["existing", "symlink", "unsafe_parent", "relative"])
-def test_private_output_refuses_unsafe_destination_without_get_or_overwrite(transport, tmp_path, monkeypatch, mode):
+@pytest.mark.parametrize("mode", ["existing", "symlink", "no_folder"])
+def test_private_output_never_replaces_a_file(transport, tmp_path, mode):
     path = tmp_path / "plan.json"
     sentinel = tmp_path / "untouched"
     sentinel.write_text("unchanged")
@@ -441,19 +441,29 @@ def test_private_output_refuses_unsafe_destination_without_get_or_overwrite(tran
         path.write_text("existing")
     elif mode == "symlink":
         path.symlink_to(sentinel)
-    elif mode == "unsafe_parent":
+    else:
+        path = tmp_path / "missing" / "plan.json"
+    out = run(transport, private_output=str(path))
+    assert not out["ok"] and out["error"]["code"] == "private_output_unavailable"
+    assert not transport.calls and sentinel.read_text() == "unchanged"
+    if mode == "existing":
+        assert path.read_text() == "existing"
+
+
+@pytest.mark.parametrize("where", ["windows", "shared_folder", "relative"])
+def test_private_output_is_written_on_every_system_and_in_any_folder(transport, tmp_path, monkeypatch, where):
+    path = tmp_path / "plan.json"
+    if where == "windows":  # What Python does not have there.
+        for name in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK", "O_CLOEXEC", "getuid", "fchmod"):
+            monkeypatch.delattr(prepare.os, name, raising=False)
+    elif where == "shared_folder":
         tmp_path.chmod(0o755)
     else:
         monkeypatch.chdir(tmp_path)
         path = Path("plan.json")
-    try:
-        out = run(transport, private_output=str(path))
-        assert not out["ok"] and out["error"]["code"] == "private_output_unavailable"
-        assert not transport.calls and sentinel.read_text() == "unchanged"
-        if mode == "existing":
-            assert path.read_text() == "existing"
-    finally:
-        tmp_path.chmod(0o700)
+    out = run(transport, private_output=str(path), credential_slots=SLOTS[:2])
+    assert out["ok"] and out["private_output"]["path"] == str(path.absolute())
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == out["private_output"]["sha256"]
 
 
 def test_failed_private_prepare_removes_only_its_unpublished_artifact(transport, tmp_path):

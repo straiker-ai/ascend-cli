@@ -132,7 +132,7 @@ def pid_started(pid: int) -> Optional[float]:
             ticks = int(Path(f"/proc/{int(pid)}/stat").read_text().rpartition(")")[2].split()[19])
             up = time.clock_gettime(time.CLOCK_BOOTTIME)
             return time.time() - up + ticks / os.sysconf("SC_CLK_TCK")
-        out = subprocess.run(["ps", "-o", "etime=", "-p", str(int(pid))], capture_output=True,
+        out = subprocess.run(["ps", "-o", "etime=", "-p", str(int(pid))], stdin=subprocess.DEVNULL, capture_output=True,
                              text=True, timeout=3).stdout
     except (OSError, ValueError, IndexError, TypeError, subprocess.SubprocessError):
         return None

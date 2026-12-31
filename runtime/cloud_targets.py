@@ -286,7 +286,7 @@ def aws_list(regions: List[str], *, make_client: Optional[Callable[[str, str], A
 
 def _run_aws(argv: List[str]) -> Tuple[int, str, str]:
     try:
-        p = subprocess.run(["aws", *argv], capture_output=True, text=True, timeout=120)
+        p = subprocess.run(["aws", *argv], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
     except FileNotFoundError:
         raise CloudError(NO_AWS_CLIENT, "no_aws_client")
     except subprocess.TimeoutExpired:
@@ -340,7 +340,7 @@ def gcp_token(*, run: Optional[Callable[[List[str]], Tuple[int, str, str]]] = No
 
 def _run_gcloud(argv: List[str]) -> Tuple[int, str, str]:
     try:
-        p = subprocess.run(["gcloud", *argv], capture_output=True, text=True, timeout=60)
+        p = subprocess.run(["gcloud", *argv], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
     except FileNotFoundError:
         raise CloudError(NO_GCLOUD, "no_gcloud")
     except subprocess.TimeoutExpired:

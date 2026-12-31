@@ -347,13 +347,14 @@ def run_tool(name: str, arguments: dict[str, Any] | None, timeout: int = 7800) -
     try:
         proc = subprocess.run(
             [PY, *argv],
+            stdin=subprocess.DEVNULL,   # never the caller's own input: on Windows the child waits behind its read
             capture_output=True,
             text=True,
             timeout=timeout,
             cwd=str(REPO),
         )
     except subprocess.TimeoutExpired:
-        return {"ok": False, "error": f"{name}: CLI timed out after {timeout}s"}
+        return {"ok": False, "error": f"{name}: no answer after {timeout:g} s, so the command was stopped"}
     except Exception as e:  # pragma: no cover - defensive
         return {"ok": False, "error": f"{name}: failed to exec CLI: {e}"}
 

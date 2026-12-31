@@ -13,6 +13,13 @@ them is visible at a glance. A growing Regressions section is a process signal, 
 
 ### Fixed
 
+- **`bridge stop` and `tunnel stop` end only the process they started.** A bridge or tunnel that
+  was killed, or was running when the machine restarted, left its pid file behind, and the system
+  gave its number to another program later. `stop` then ended that program, `start` refused with
+  "already running", and `ls` could show it as serving. A process that started after the record was
+  last written is no longer taken for the one it describes. On Windows, checking whether a process
+  is alive no longer sends Ctrl+C to the console.
+
 - **A fleet start costs one settle window, not one per wave.** `assess run` with several
   `--app` values now submits every run together (up to 16 at once) and then confirms them all
   inside ONE shared settle window. It used to run 8 workers that each blocked in their own 45 s

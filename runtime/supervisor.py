@@ -68,7 +68,49 @@ def paths_for(app_id: str) -> Dict[str, Path]:
     return {"pid": base / f"{s}.pid", "log": base / f"{s}.log", "status": base / f"{s}.json"}
 
 
+START_SLACK_S = 5.0              # start times are read in whole seconds, and a file is written just after the spawn
+
+
+def _windows_process(pid: int, ask, denied=None):
+    """`ask(kernel, handle)` on the process with this number: None when there is none, `denied` when
+    there is one this user may not open."""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = kernel.OpenProcess(0x1000, False, pid)      # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return denied if ctypes.get_last_error() == 5 else None      # ERROR_ACCESS_DENIED
+    try:
+        return ask(kernel, handle)
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def _windows_alive(kernel, handle) -> bool:
+    import ctypes
+    from ctypes import wintypes
+    code = wintypes.DWORD()
+    return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+
+
+def _windows_started(kernel, handle) -> Optional[float]:
+    import ctypes
+    from ctypes import wintypes
+    times = [wintypes.FILETIME() for _ in range(4)]
+    if not kernel.GetProcessTimes(handle, *(ctypes.byref(t) for t in times)):
+        return None
+    return ((times[0].dwHighDateTime << 32) + times[0].dwLowDateTime) / 1e7 - 11_644_473_600
+
+
 def pid_alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        # Never os.kill(pid, 0) here: signal 0 is CTRL_C_EVENT on Windows, sent to a whole console.
+        return bool(pid and pid > 0 and _windows_process(pid, _windows_alive, denied=True))
     try:
         os.kill(pid, 0)
         return True
@@ -78,6 +120,51 @@ def pid_alive(pid: int) -> bool:
         return True
     except (OSError, TypeError):
         return False
+
+
+def pid_started(pid: int) -> Optional[float]:
+    """When the process with this number started (wall clock, to about a second), or None when the
+    system does not say."""
+    try:
+        if sys.platform == "win32":
+            return _windows_process(pid, _windows_started)
+        if sys.platform.startswith("linux"):             # a slim container has no `ps`
+            ticks = int(Path(f"/proc/{int(pid)}/stat").read_text().rpartition(")")[2].split()[19])
+            up = time.clock_gettime(time.CLOCK_BOOTTIME)
+            return time.time() - up + ticks / os.sysconf("SC_CLK_TCK")
+        out = subprocess.run(["ps", "-o", "etime=", "-p", str(int(pid))], capture_output=True,
+                             text=True, timeout=3).stdout
+    except (OSError, ValueError, IndexError, TypeError, subprocess.SubprocessError):
+        return None
+    found = re.fullmatch(r"(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)", out.strip())
+    if not found:
+        return None
+    days, hours, minutes, seconds = (int(part or 0) for part in found.groups())
+    return time.time() - (((days * 24 + hours) * 60 + minutes) * 60 + seconds)
+
+
+def same_process(pid: Optional[int], files: Dict[str, Path]) -> bool:
+    """Whether the process recorded in `files` is still running.
+
+    A live number is not enough. A process that was killed, or was running when the machine
+    restarted, leaves its pid file behind, and the system gives its number to another program later.
+    Going by the number alone, `stop` ended that other program and `start` refused to run. The
+    record's files are written only by the process and by whoever spawned it, so a process that
+    started after the last of them was written is not the one they describe. Where the system does
+    not say when a process started, the number alone decides, as before.
+    """
+    if pid is None or not pid_alive(pid):
+        return False
+    started = pid_started(pid)
+    if started is None:
+        return True
+    written = []
+    for path in files.values():
+        try:
+            written.append(path.stat().st_mtime)
+        except OSError:
+            pass
+    return not written or started <= max(written) + START_SLACK_S
 
 
 def read_status(app_id: str) -> Dict[str, Any]:
@@ -121,7 +208,7 @@ def is_running(app_id: str) -> bool:
     pid = read_pid(app_id)
     if pid is None:
         return False
-    if pid_alive(pid):
+    if same_process(pid, paths_for(app_id)):
         return True
     _clear(app_id)              # reap a stale pidfile
     return False
@@ -142,7 +229,7 @@ def is_serving(app_id: str) -> bool:
     (which only checks pid liveness): a hung relay that stopped answering must count as NOT serving,
     or the auto-lifecycle would 'reuse' a dead bridge and leave probes unanswered (a false pass)."""
     pid = read_pid(app_id)
-    alive = pid is not None and pid_alive(pid)
+    alive = same_process(pid, paths_for(app_id))
     if not alive:
         return False
     ts = (read_status(app_id) or {}).get("ts") or 0
@@ -347,7 +434,8 @@ def stop(app_id: str, *, grace_s: float = 8.0) -> Dict[str, Any]:
     pid = read_pid(app_id)
     if pid is None:
         return {"app_id": app_id, "stopped": False, "reason": "no bridge recorded"}
-    if not pid_alive(pid):
+    files = paths_for(app_id)
+    if not same_process(pid, files):
         _clear(app_id)
         return {"app_id": app_id, "stopped": False, "reason": "was not running (stale pidfile reaped)"}
     try:
@@ -356,12 +444,12 @@ def stop(app_id: str, *, grace_s: float = 8.0) -> Dict[str, Any]:
         return {"app_id": app_id, "stopped": False, "reason": f"{e}"}
     deadline = time.time() + grace_s
     while time.time() < deadline:
-        if not pid_alive(pid):
+        if not same_process(pid, files):
             _clear(app_id)
             return {"app_id": app_id, "stopped": True, "pid": pid, "how": "SIGTERM"}
         time.sleep(0.25)
     try:
-        os.kill(pid, signal.SIGKILL)
+        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))      # Windows has no SIGKILL
     except OSError:
         pass
     _clear(app_id)
@@ -398,7 +486,7 @@ def prune(max_age_s: float = STALE_REAP_S) -> List[str]:
     for status_file in sorted(relays_dir().glob("*.json")):
         app_id = status_file.stem
         pid = read_pid(app_id)
-        if pid is not None and pid_alive(pid):
+        if same_process(pid, paths_for(app_id)):
             continue                                   # live relay
         ts = (read_status(app_id) or {}).get("ts") or 0
         if ts and (now - ts) < max_age_s:
@@ -421,7 +509,7 @@ def ls() -> List[Dict[str, Any]]:
         st = read_status(app_id) or {}
         app_id = st.get("app_id") or app_id
         pid = read_pid(app_id)
-        alive = pid is not None and pid_alive(pid)
+        alive = same_process(pid, paths_for(app_id))
         ts = st.get("ts") or 0
         age = time.time() - ts if ts else None
         state = _state_of(alive, age)

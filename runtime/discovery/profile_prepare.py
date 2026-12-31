@@ -12,7 +12,6 @@ import json
 import math
 import os
 import re
-import stat
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -63,67 +62,41 @@ class Hold(Exception):
 
 
 class PrivateOutput:
-    """Exclusive caller-owned artifact; failed publication removes only our inode."""
+    """A new file for the caller, on any system. One that is already there is never replaced."""
 
     def __init__(self, path):
-        self.directory = self.fd = None
-        self.identity = None
-        self.published = False
+        self.fd, self.published = None, False
         try:
-            self.path = Path(path)
-            if not self.path.is_absolute() or self.path.name in (".", ".."):
-                raise OSError()
-            self.directory = os.open(str(self.path.parent), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-            info = os.fstat(self.directory)
-            if info.st_uid != os.getuid() or info.st_mode & 0o077:
-                raise OSError()
-            self.fd = os.open(self.path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                              0o600, dir_fd=self.directory)
-            info = os.fstat(self.fd)
-            self.identity = (info.st_dev, info.st_ino)
-            os.fchmod(self.fd, 0o600)
-        except (OSError, TypeError, ValueError, AttributeError):
-            self.close()
+            self.path = Path(path).absolute()
+            self.fd = os.open(str(self.path), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        except (OSError, TypeError, ValueError):
             raise Hold("refused", "private_output_unavailable") from None
 
     def publish(self, bundle):
         payload = _json_bytes(bundle)
-        if len(payload) > MAX_OUTPUT_BYTES:
-            raise Hold("refused", "prepare_output_too_large")
+        fd, self.fd = self.fd, None
         try:
-            offset = 0
-            while offset < len(payload):
-                written = os.write(self.fd, payload[offset:])
-                if written <= 0:
-                    raise OSError()
-                offset += written
-            os.fsync(self.fd)
-            info = os.stat(self.path.name, dir_fd=self.directory, follow_symlinks=False)
-            if (not stat.S_ISREG(info.st_mode) or (info.st_dev, info.st_ino) != self.identity
-                    or info.st_nlink != 1 or info.st_mode & 0o777 != 0o600):
-                raise OSError()
-            os.fsync(self.directory)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
         except OSError:
+            self._remove()
             raise Hold("refused", "private_output_unavailable") from None
         self.published = True
         return {"path": str(self.path), "sha256": hashlib.sha256(payload).hexdigest(),
                 "bytes": len(payload), "format": "published_profile_prepare_private_v1"}
 
+    def _remove(self):
+        try:
+            self.path.unlink()
+        except OSError:
+            pass
+
     def close(self):
         if self.fd is not None:
-            try:
-                if not self.published:
-                    info = os.stat(self.path.name, dir_fd=self.directory, follow_symlinks=False)
-                    if (info.st_dev, info.st_ino) == self.identity:
-                        os.unlink(self.path.name, dir_fd=self.directory)
-            except OSError:
-                pass
-            finally:
-                os.close(self.fd)
-                self.fd = None
-        if self.directory is not None:
-            os.close(self.directory)
-            self.directory = None
+            os.close(self.fd)
+            self.fd = None
+            if not self.published:
+                self._remove()
 
 
 def capability(profile):

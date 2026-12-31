@@ -45,7 +45,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 import tenant as _tenant
-from supervisor import pid_alive, _safe, _startup_grace_s, _log_tail
+from supervisor import pid_alive, same_process, _safe, _startup_grace_s, _log_tail
 
 BINARY = "ascend-tunnel"
 IMAGE = "ghcr.io/straiker-ai/ascend-tunnel:0.1.0"
@@ -694,7 +694,7 @@ def is_running(tid: str) -> bool:
     pid = read_pid(tid)
     if pid is None:
         return False
-    if pid_alive(pid):
+    if same_process(pid, paths_for(tid)):
         return True
     _clear(tid)
     return False
@@ -836,7 +836,8 @@ def stop(tid: str, *, grace_s: float = 8.0) -> Dict[str, Any]:
     pid = read_pid(tid)
     if pid is None:
         return {"id": tid, "stopped": False, "reason": "no tunnel recorded"}
-    if not pid_alive(pid):
+    files = paths_for(tid)
+    if not same_process(pid, files):
         _clear(tid)
         _docker_rm(st, st.get("container"))
         return {"id": tid, "stopped": False, "reason": "was not running (stale pidfile reaped)"}
@@ -848,7 +849,7 @@ def stop(tid: str, *, grace_s: float = 8.0) -> Dict[str, Any]:
     deadline = time.time() + grace_s
     while time.time() < deadline:
         _reap(pid)
-        if not pid_alive(pid):
+        if not same_process(pid, files):
             how = "SIGTERM"
             break
         time.sleep(0.25)
@@ -881,7 +882,7 @@ def ls() -> List[Dict[str, Any]]:
         tid = pid_file.stem
         st = read_status(tid)
         pid = read_pid(tid)
-        alive = pid is not None and pid_alive(pid)
+        alive = same_process(pid, paths_for(tid))
         log = paths_for(tid)["log"]
         ident = st.get("identity") or identity_from_log(log)
         ev = last_event(log) if alive else None

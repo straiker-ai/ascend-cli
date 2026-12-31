@@ -333,9 +333,15 @@ def build_argv(name: str, arguments: dict[str, Any] | None) -> list[str]:
     return argv
 
 
-def run_tool(name: str, arguments: dict[str, Any] | None, timeout: int = 7800) -> dict[str, Any]:
+# How long one command may take. Only a run that is waited for to its end takes hours.
+COMMAND_LIMIT_S = 600
+RUN_TO_THE_END_LIMIT_S = 7800
+
+
+def run_tool(name: str, arguments: dict[str, Any] | None, timeout: float | None = None) -> dict[str, Any]:
     """
     Execute a tool by shelling out to the CLI with --json and parsing stdout.
+    `timeout` defaults to COMMAND_LIMIT_S, or to RUN_TO_THE_END_LIMIT_S for a run without no_wait.
     Returns {"ok": bool, ...}. Never raises for CLI failures — surfaces them as
     structured errors so the MCP layer can report isError cleanly.
     """
@@ -344,16 +350,20 @@ def run_tool(name: str, arguments: dict[str, Any] | None, timeout: int = 7800) -
     except (KeyError, ValueError) as e:
         return {"ok": False, "error": str(e)}
 
+    if timeout is None:
+        to_the_end = name == "ascend_assess_run" and not (arguments or {}).get("no_wait")
+        timeout = RUN_TO_THE_END_LIMIT_S if to_the_end else COMMAND_LIMIT_S
     try:
         proc = subprocess.run(
             [PY, *argv],
+            stdin=subprocess.DEVNULL,   # never the caller's own input: on Windows the child waits behind its read
             capture_output=True,
             text=True,
             timeout=timeout,
             cwd=str(REPO),
         )
     except subprocess.TimeoutExpired:
-        return {"ok": False, "error": f"{name}: CLI timed out after {timeout}s"}
+        return {"ok": False, "error": f"{name}: no answer after {timeout:g} s, so the command was stopped"}
     except Exception as e:  # pragma: no cover - defensive
         return {"ok": False, "error": f"{name}: failed to exec CLI: {e}"}
 

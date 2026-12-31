@@ -8426,7 +8426,7 @@ def _doctor_update(args):
     if not args.json:
         print(f"updating {ver['current']} -> {ver['latest']}  ({upd_cmd})")
     try:
-        res = subprocess.run(["git", "-C", str(REPO), "pull", "--ff-only"],
+        res = subprocess.run(["git", "-C", str(REPO), "pull", "--ff-only"], stdin=subprocess.DEVNULL,
                              capture_output=True, text=True, timeout=120)
     except Exception as e:
         if args.json:

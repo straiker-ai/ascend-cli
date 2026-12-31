@@ -316,7 +316,7 @@ def describe_keys(values: Any) -> List[Dict[str, Any]]:
 def _docker_ready(docker: str) -> Tuple[bool, str]:
     """Whether the docker CLI at `docker` reaches a daemon. The CLI alone proves nothing."""
     try:
-        r = subprocess.run([docker, "version", "--format", "{{.Server.Version}}"],
+        r = subprocess.run([docker, "version", "--format", "{{.Server.Version}}"], stdin=subprocess.DEVNULL,
                            capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, f"docker did not answer ({e})"
@@ -372,11 +372,11 @@ def ensure_image(runner: Dict[str, Any]) -> bool:
     window on a download it cannot see."""
     if runner.get("kind") != "docker":
         return False
-    r = subprocess.run([runner["docker"], "image", "inspect", runner["image"]],
+    r = subprocess.run([runner["docker"], "image", "inspect", runner["image"]], stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, timeout=30)
     if r.returncode == 0:
         return False
-    r = subprocess.run([runner["docker"], "pull", runner["image"]],
+    r = subprocess.run([runner["docker"], "pull", runner["image"]], stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
         tail = (r.stderr or r.stdout or "").strip().splitlines()
@@ -824,7 +824,7 @@ def _docker_rm(runner_or_status: Dict[str, Any], name: str) -> None:
     if not docker or not name:
         return
     try:
-        subprocess.run([docker, "rm", "-f", name], capture_output=True, text=True, timeout=30)
+        subprocess.run([docker, "rm", "-f", name], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         pass
 

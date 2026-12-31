@@ -11,8 +11,6 @@ import sys
 import threading
 from pathlib import Path
 
-import pytest
-
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "shells" / "mcp"))
 import server  # noqa: E402
@@ -56,10 +54,7 @@ def test_a_tool_answers_while_the_servers_own_input_is_held_open():
         parent.stdin.close()
 
 
-@pytest.mark.parametrize("name, args, limit", [
-    ("ascend_adapter_list", {}, 600), ("ascend_assess_run", {"app": "a", "name": "n", "no_wait": True}, 600),
-    ("ascend_assess_run", {"app": "a", "name": "n"}, 7800)])
-def test_only_a_run_waited_for_to_its_end_may_take_hours(monkeypatch, name, args, limit):
+def test_a_command_stopped_at_its_limit_says_so(monkeypatch):
     asked = []
 
     def run(argv, **kwargs):
@@ -67,6 +62,6 @@ def test_only_a_run_waited_for_to_its_end_may_take_hours(monkeypatch, name, args
         raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
 
     monkeypatch.setattr(server.subprocess, "run", run)
-    out = server.run_tool(name, args)
-    assert asked[0]["timeout"] == limit and asked[0]["stdin"] is subprocess.DEVNULL
-    assert out["ok"] is False and f"no answer after {limit} s" in out["error"]
+    out = server.run_tool("ascend_adapter_list", {}, timeout=45)
+    assert asked[0]["timeout"] == 45 and asked[0]["stdin"] is subprocess.DEVNULL
+    assert out["ok"] is False and "no answer after 45 s, so the command was stopped" in out["error"]

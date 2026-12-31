@@ -16,8 +16,7 @@ them is visible at a glance. A growing Regressions section is a process signal, 
 - **A tool called through the MCP server answers on Windows while the server's own input is open.**
   The command it starts shared the server's input. A server that is reading that input, which every
   MCP client keeps open, held the command back until the next message arrived. Every command now
-  starts with an empty input. A command that never answers is stopped after 10 minutes instead of
-  130; only `ascend_assess_run` without `no_wait`, which waits for the run to end, keeps the long limit.
+  starts with an empty input.
 - **`bridge stop` and `tunnel stop` end only the process they started.** A bridge or tunnel that
   was killed, or was running when the machine restarted, left its pid file behind, and the system
   gave its number to another program later. `stop` then ended that program, `start` refused with

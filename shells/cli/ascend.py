@@ -3437,7 +3437,8 @@ def cmd_runtime_start(args):
                 if tok:
                     control = api.AscendAPI(
                         token=tok,
-                        base=(os.environ.get("ASCEND_CONTROL_BASE") or api.DEFAULT_BASE))
+                        base=(os.environ.get("ASCEND_CONTROL_BASE") or os.environ.get("STRAIKER_API_BASE")
+                              or api.DEFAULT_BASE))
             except Exception:
                 control = None
 

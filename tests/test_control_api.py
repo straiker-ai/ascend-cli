@@ -517,3 +517,43 @@ def test_poll_timeout_raises(monkeypatch):
     monkeypatch.setattr(api.time, "time", lambda: next(clock))
     with pytest.raises(AscendAPIError):
         client.poll_assessment("aapp", "asmt", interval=1, timeout=1)
+
+
+# --------------------------------------------------------------------------- #
+# the key is exchanged at the API base's own host
+# --------------------------------------------------------------------------- #
+def test_the_key_is_exchanged_at_the_api_bases_host(monkeypatch):
+    """With another Straiker environment as the base, the exchange went to US production and came back 401."""
+    monkeypatch.delenv("STRAIKER_AUTH_URL", raising=False)
+    seen = []
+
+    def handler(method, url, kwargs):
+        seen.append(url)
+        if url.endswith("/auth/token"):
+            return FakeResponse(200, {"access_token": "JWT-STUB"})
+        return FakeResponse(200, {"applications": []})
+
+    install_fake_requests(monkeypatch, handler)
+    client = AscendAPI(token="s6r_pat_abc", base="https://api.stub.example.test/api/v3")
+    client.list_apps()
+    assert seen[0] == "https://api.stub.example.test/auth/token"
+    assert all(url.startswith("https://api.stub.example.test/") for url in seen)
+
+
+def test_the_environments_base_is_used_when_none_is_given(monkeypatch):
+    monkeypatch.delenv("STRAIKER_AUTH_URL", raising=False)
+    monkeypatch.setenv("STRAIKER_API_BASE", "https://api.dev.example.test/api/v3")
+    client = AscendAPI(token="s6r_pat_abc")
+    assert client.base == "https://api.dev.example.test/api/v3"
+    assert client.token_url == "https://api.dev.example.test/auth/token"
+
+
+def test_an_explicit_token_endpoint_still_wins_and_production_stays_the_default(monkeypatch):
+    monkeypatch.delenv("STRAIKER_API_BASE", raising=False)
+    monkeypatch.delenv("STRAIKER_AUTH_URL", raising=False)
+    plain = AscendAPI(token="s6r_pat_abc")
+    assert plain.base == "https://api.prod.straiker.ai/api/v3"
+    assert plain.token_url == "https://api.prod.straiker.ai/auth/token"
+    monkeypatch.setenv("STRAIKER_AUTH_URL", "https://auth.example.test/custom/token")
+    assert AscendAPI(token="s6r_pat_abc", base="https://api.apne.example.test/api/v3").token_url == \
+        "https://auth.example.test/custom/token"

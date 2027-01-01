@@ -247,6 +247,7 @@ class AuthProvider:
         # Cache of last materialization (used by lifecycle refresh decisions).
         self._cached: Optional[AuthMaterial] = None
         self._cached_token: Optional[str] = None
+        self._expires_at: Optional[float] = None
 
     @classmethod
     def from_config(cls, config: Optional[Dict[str, Any]]) -> "AuthProvider":
@@ -268,6 +269,11 @@ class AuthProvider:
     def token(self) -> Optional[str]:
         """The last bearer/access token obtained (for JWT-exp lifecycle checks)."""
         return self._cached_token
+
+    @property
+    def expires_at(self) -> Optional[float]:
+        """When the last sign-in said its token ends (unix seconds), from the ``expires_in`` of its reply."""
+        return self._expires_at
 
     def materialize(self, *, timeout_s: float = DEFAULT_TIMEOUT_S,
                     verify_tls: bool = True) -> AuthMaterial:
@@ -474,6 +480,11 @@ class AuthProvider:
                 if val is None:
                     raise AuthError(f"derived_multihop step {i} could not extract {var!r}")
                 variables[var] = val
+            # A sign-in reply that says how long its token lasts ({"access_token": ..., "expires_in": 120}) decides
+            # when the connection signs in again: once per token lifetime, before the target refuses it.
+            lasts = _expires_in(source_json) if step.get("extract") else None
+            if lasts is not None:
+                self._expires_at = time.time() + lasts
 
         # Final material: render the downstream attach spec with the variables.
         attach = cfg.get("attach", {}) or {}
@@ -496,6 +507,16 @@ class AuthProvider:
 # --------------------------------------------------------------------------- #
 # Auth lifecycle (Layer 3)                                                    #
 # --------------------------------------------------------------------------- #
+def _expires_in(reply: Any) -> Optional[float]:
+    """Seconds a sign-in reply says its token lasts (a positive ``expires_in``), else None."""
+    value = reply.get("expires_in") if isinstance(reply, dict) else None
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        return None
+    return float(value)
+
+
 def _jwt_exp(token: Optional[str]) -> Optional[int]:
     """Return the ``exp`` (unix seconds) from a JWT without verifying it.
 
@@ -528,6 +549,10 @@ class AuthLifecycle:
     ``reauth_on_401``
         :meth:`should_reauth` returns True when a response status matches the
         configured challenge (default 401), so the caller re-runs auth + retries.
+        When the token's end is known (a JWT ``exp``, or the ``expires_in`` the
+        sign-in reply gave), :meth:`needs_refresh` also signs in again shortly
+        before it, so a short-lived token is renewed once per lifetime and the
+        target never has to refuse a prompt first.
     ``cookie_rotation``
         Refresh on a fixed ``interval_s``, and whenever a response delivers a new
         ``Set-Cookie`` (tracked via :meth:`note_response`).
@@ -552,6 +577,7 @@ class AuthLifecycle:
         self._last_refresh: Optional[float] = None
         self._cookie_dirty: bool = False
         self._token: Optional[str] = None
+        self._expires_at: Optional[float] = None
 
     @classmethod
     def from_config(cls, config: Optional[Dict[str, Any]]) -> "AuthLifecycle":
@@ -561,12 +587,30 @@ class AuthLifecycle:
             block = config
         return cls(block)
 
-    def mark_refreshed(self, *, token: Optional[str] = None, now: Optional[float] = None) -> None:
-        """Record that credentials were just (re)acquired."""
+    def mark_refreshed(self, *, token: Optional[str] = None, now: Optional[float] = None,
+                       expires_at: Optional[float] = None) -> None:
+        """Record that credentials were just (re)acquired, and when the sign-in said they end (None: unknown)."""
         self._last_refresh = now if now is not None else time.time()
         self._cookie_dirty = False
         if token is not None:
             self._token = token
+        self._expires_at = expires_at
+
+    def _ends_at(self) -> Optional[float]:
+        """When the current token ends, if that is known: its JWT ``exp``, else what the sign-in said. An end at or
+        before the sign-in itself (a clock far off from the target's) is not known: the 401 decides then, or every
+        prompt would sign in."""
+        exp = _jwt_exp(self._token)
+        ends = float(exp) if exp is not None else self._expires_at
+        if ends is None or (self._last_refresh is not None and ends <= self._last_refresh):
+            return None
+        return ends
+
+    def _renew_before(self, ends: float) -> float:
+        """How early to sign in again: ``skew_s``, but never more than a quarter of the token's life, so a token
+        that lasts 60 s is still used for 45 s rather than renewed on every prompt."""
+        life = ends - (self._last_refresh if self._last_refresh is not None else ends)
+        return min(self.skew_s, max(life, 0.0) / 4.0)
 
     def note_response(self, status_code: int, headers: Optional[Dict[str, str]] = None) -> None:
         """Feed a live response back in (for cookie-rotation detection)."""
@@ -576,7 +620,11 @@ class AuthLifecycle:
                 self._cookie_dirty = True
 
     def should_reauth(self, status_code: int) -> bool:
-        """True if this response status is an auth challenge to retry after re-auth."""
+        """True if this response status is an auth challenge to retry after re-auth. A token renewed on a schedule
+        (``refresh_on_ttl``) that the target refuses with 401 anyway (revoked, or the target restarted) is renewed then
+        too, rather than sending every later prompt with a token the target no longer knows."""
+        if self.kind == "refresh_on_ttl":
+            return status_code == 401
         return self.kind == "reauth_on_401" and status_code in self.challenge_statuses
 
     def needs_refresh(self, *, now: Optional[float] = None) -> bool:
@@ -585,7 +633,9 @@ class AuthLifecycle:
         if self.kind == "static":
             return False
         if self.kind == "reauth_on_401":
-            return False  # driven by should_reauth() on the response path
+            # Driven by should_reauth() on the response path, and by the token's own end when that is known.
+            ends = self._ends_at()
+            return ends is not None and now >= ends - self._renew_before(ends)
         if self.kind == "refresh_on_ttl":
             # Prefer a concrete JWT exp when we have one.
             exp = _jwt_exp(self._token)

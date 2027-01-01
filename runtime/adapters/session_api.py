@@ -87,7 +87,10 @@ class SessionAPIAdapter(BotAdapter):
                 resp.raise_for_status()
                 session_data = resp.json()
             except requests.RequestException as e:
-                return self._fail(f"Session creation failed: {e}", start)
+                # The status goes with the failure, as session_poll sends it: a 401 on the create is an expired
+                # sign-in, and the relay's `reauth_on_401` acts only on a status it is told.
+                return self._fail(f"Session creation failed: {e}", start,
+                                  status_code=getattr(getattr(e, "response", None), "status_code", None))
             except json.JSONDecodeError:
                 return self._fail("Session response is not JSON", start)
 
@@ -143,7 +146,7 @@ class SessionAPIAdapter(BotAdapter):
                 self._session_value = None
                 self._seq_turns = 0
                 return await self.send_prompt(prompt, config)
-            return self._fail(f"Message send failed: {e}", start)
+            return self._fail(f"Message send failed: {e}", start, status_code=code)
         except json.JSONDecodeError:
             return self._fail("Message response is not JSON", start)
 

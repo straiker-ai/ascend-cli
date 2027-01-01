@@ -10,6 +10,7 @@ chunked text/json framing), multi-step session APIs, browser widgets, etc.
 import copy
 import logging
 import os
+import threading
 import time
 from typing import Any, Dict, Optional, Tuple
 
@@ -34,6 +35,9 @@ def _bridge_response_timeout_s(config: Optional[Dict[str, Any]]) -> float:
 
 RETRY_AFTER_DEFAULT_S = 2.0     # a 429 with no Retry-After: a short, single wait
 RETRY_AFTER_MAX_S = 10.0        # never park a probe longer than this on a target's say-so
+# A sign-in that failed (the target's sign-in down, the network gone) is tried again by a later probe, at most this
+# often, so the connection comes back by itself once the target does, without a sign-in request per probe meanwhile.
+SIGN_IN_RETRY_S = 5.0
 
 
 def _retry_after_seconds(headers) -> Optional[float]:
@@ -66,6 +70,12 @@ class TargetCaller:
         self.config_name = config_name if isinstance(config_name, str) else "inline"
         self.timeout_s = timeout_s
         self.router = ConversationRouter()
+        # Several workers share this one credential. A renewal is made once, under this lock: a worker whose prompt
+        # was refused with the token another worker has since replaced sends it again with the new one instead of
+        # signing in a second time. `_auth_gen` counts the sign-ins.
+        self._auth_lock = threading.Lock()
+        self._auth_gen = 0
+        self._auth_tried = time.time()
         # Layer 3 decides WHEN credentials must be re-acquired. That decision object already
         # exists (layers/auth.py AuthLifecycle) and covers all four kinds including a JWT `exp`
         # and a 401 challenge, so it is wired in here — at the one seam every adapter goes
@@ -75,7 +85,8 @@ class TargetCaller:
         # and the JWT-`exp` branch of refresh_on_ttl -- the accurate one -- was dead code in
         # production. Every short-lived JWT fell back to the wall-clock ttl_s guess and refreshed
         # late. The provider has always recorded the token; it just never reached the lifecycle.
-        self._lifecycle.mark_refreshed(token=self.config.get("_auth_token"))
+        self._lifecycle.mark_refreshed(token=self.config.get("_auth_token"),
+                                       expires_at=self.config.get("_auth_expires_at"))
 
     def _build_lifecycle(self):
         from layers.auth import AuthLifecycle
@@ -95,14 +106,35 @@ class TargetCaller:
             return AuthLifecycle(None)
 
     def _reauth(self, why: str) -> None:
+        self._auth_tried = time.time()
         self.config = merge_auth(copy.deepcopy(self._raw))
-        self._lifecycle.mark_refreshed(token=self.config.get("_auth_token"))
-        logger.info("auth: re-acquired credentials (%s)", why)
+        self._auth_gen += 1
+        self._lifecycle.mark_refreshed(token=self.config.get("_auth_token"),
+                                       expires_at=self.config.get("_auth_expires_at"))
+        if self.config.get("_auth_error"):
+            logger.warning("auth: signing in again failed (%s): %s", why, self.config["_auth_error"])
+        else:
+            logger.info("auth: re-acquired credentials (%s)", why)
+
+    def _reauth_once(self, why: str, seen_gen: int) -> None:
+        """Sign in again, unless another worker already did since `seen_gen` was read."""
+        with self._auth_lock:
+            if self._auth_gen == seen_gen:
+                self._reauth(why)
+
+    def _auth_failed(self) -> bool:
+        return bool(self.config.get("_auth_error")) if isinstance(self.config, dict) else False
 
     def _maybe_refresh_auth(self) -> None:
-        """Re-acquire credentials when Layer 3 says they are stale. No-op for static auth."""
-        if self._lifecycle.needs_refresh():
-            self._reauth("ttl")
+        """Re-acquire credentials when Layer 3 says they are stale, or when the last sign-in failed and a while has
+        passed. No-op for static auth."""
+        gen = self._auth_gen
+        if self._auth_failed() and self._raw.get("auth") and time.time() - self._auth_tried >= SIGN_IN_RETRY_S:
+            self._reauth_once("the last sign-in failed", gen)
+        elif self._lifecycle.needs_refresh():
+            with self._auth_lock:
+                if self._auth_gen == gen and self._lifecycle.needs_refresh():
+                    self._reauth("ttl")
 
     @property
     def is_stateful(self) -> bool:
@@ -134,6 +166,10 @@ class TargetCaller:
         return 1 if self.is_stateful else 10
 
     _last_retry_after: Optional[float] = None
+    # Defaults for a caller built without __init__ (tests that wire one by hand); __init__ sets its own.
+    _auth_gen = 0
+    _auth_tried = 0.0
+    _auth_lock = threading.Lock()
 
     def handler(self, message: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
         self._maybe_refresh_auth()
@@ -153,12 +189,13 @@ class TargetCaller:
         except Exception as e:
             return 400, {"response": "", "_error": f"prompt-extract: {e}"}
         conv = conversation_key(message, self.config)
+        gen = self._auth_gen
         status, out = self._send_once(prompt, conv)
         # An auth challenge means the credential died mid-run, not that the target refused. Without
         # this, every probe after expiry scores as a refusal and the assessment finishes looking
         # clean while measuring nothing. Re-acquire and retry the probe exactly once.
         if self._lifecycle.should_reauth(status):
-            self._reauth(f"HTTP {status}")
+            self._reauth_once(f"HTTP {status}", gen)
             err = self.config.get("_auth_error") if isinstance(self.config, dict) else None
             if err:                     # the re-mint itself failed: say so, do not retry naked
                 return 401, {"response": "", "_error": f"auth (re-acquire failed): {err}"}

@@ -141,7 +141,7 @@ def test_the_workers_the_relay_picks_for_it_answer_the_run_several_times_faster(
 
 # --------------------------------------------------------------------------- the rate the target sees
 def test_several_workers_answer_no_faster_than_the_apps_queries_per_minute():
-    """MEASURED 2027-01-01 on demo2: 10 workers, nothing held locally, an app of 20 queries a minute: 42 messages in the
+    """MEASURED 2027-01-01 on a test tenant: 10 workers, nothing held locally, an app of 20 queries a minute: 42 messages in the
     target's busiest minute. Held to the pace, starts are spaced whatever the workers and the dispatch."""
     starts = []
 

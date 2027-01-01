@@ -12178,8 +12178,24 @@ def main(argv=None):
     args.func(args)
 
 
+def _trust_system_store() -> bool:
+    """Verify every HTTPS call this process makes against the operating system's own trust store: the Windows
+    certificate store (roots Windows fetches on demand included), the macOS keychain, or the Linux system bundle. A
+    company proxy that inspects TLS, whose root IT installed in the system store, is then trusted as the browser trusts
+    it. On a Windows machine Python's own view of that store holds only the roots already downloaded, so a call to a
+    public address could fail with CERTIFICATE_VERIFY_FAILED. Uses the truststore package; without it, Python's own
+    trust stands and False is returned."""
+    try:
+        import truststore  # noqa: PLC0415
+        truststore.inject_into_ssl()
+    except Exception:  # noqa: BLE001 - not installed, or an old copy: Python's own trust stays as it was
+        return False
+    return True
+
+
 def _run():
     """Entry point with a human error boundary — a CLI must never print a traceback."""
+    _trust_system_store()      # every HTTPS call verifies as the operating system does
     try:
         main()
     except SystemExit:

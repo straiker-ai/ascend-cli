@@ -13,6 +13,10 @@ them is visible at a glance. A growing Regressions section is a process signal, 
 
 ### Fixed
 
+- **Every HTTPS call trusts the operating system's certificate store.** On a Windows machine, Python's
+  own view of the Windows store holds only the roots already downloaded, so a call could fail with
+  CERTIFICATE_VERIFY_FAILED; a company proxy that inspects TLS was not trusted either. The CLI now verifies
+  as the operating system does, through the `truststore` package, when it is installed.
 - **A tool called through the MCP server answers on Windows while the server's own input is open.**
   The command it starts shared the server's input. A server that is reading that input, which every
   MCP client keeps open, held the command back until the next message arrived. Every command now

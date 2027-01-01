@@ -12,6 +12,8 @@ license = {text = "Proprietary"}
 dependencies = [
     "requests>=2.32.0",
     "websockets>=12.0",
+    # HTTPS verified against the operating system's trust store (the Windows store, the macOS keychain).
+    "truststore>=0.10; python_version >= '3.10'",
 ]
 
 [project.optional-dependencies]

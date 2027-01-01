@@ -1694,7 +1694,13 @@ def compose(classified: Dict[str, Any]) -> Dict[str, Any]:
     # full STATEFUL_ADAPTERS set, which classify_rate does not), so a discovered websocket/
     # sentinel/session_poll config would run 10 concurrent conversations and corrupt every
     # multi-turn chain. Leave it unset and let recommended_workers() decide.
-    if "max_workers" in rparams and rparams["max_workers"] == 1:
+    # A conversation created per probe (`create.per_prompt`) is that probe's alone: probes share no state, and the
+    # relay's own rule (recommended_workers) runs them side by side. Pinning 1 here for "create_conversation" made every
+    # probe wait out the platform's dispatch-to-lease delay one after another. MEASURED 2027-01-01 on the same target:
+    # a median 13.6 s between messages at the target through this runtime (1 worker) against 3.3 s through the public
+    # bridge image (2 workers); handling took 0.8 s a probe, the wait from dispatch to lease a median 6.2 s.
+    per_probe = bool((config.get("create") or {}).get("per_prompt"))
+    if "max_workers" in rparams and rparams["max_workers"] == 1 and not per_probe:
         config["max_workers"] = 1
 
     config["adapter"] = adapter

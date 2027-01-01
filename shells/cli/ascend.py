@@ -3442,6 +3442,23 @@ def cmd_runtime_start(args):
             except Exception:
                 control = None
 
+        # Pace: the app's max_queries_per_minute, unless --qpm was given. With several workers (a conversation per
+        # probe runs side by side) the rate the target sees is held to it here, whatever the platform dispatches,
+        # and read again on every reconcile, so a rate lowered after a target's 429s reaches this relay.
+        # MEASURED 2027-01-01: 10 workers, nothing held here, an app of 20 per minute, 42 messages in its busiest minute.
+        follow_app_qpm = not args.qpm and control is not None and str(app_id).startswith("aapp_")
+
+        def _follow_app_qpm():
+            try:
+                app = control.get_app(app_id)
+                app = app.get("data", app) if isinstance(app, dict) else {}
+                client.pace(app.get("max_queries_per_minute"))
+            except Exception:
+                pass                           # the last pace stands; the platform still paces its dispatch
+
+        if follow_app_qpm:
+            _follow_app_qpm()
+
         def _beat():
             n = 0
             terminal_since = None
@@ -3469,6 +3486,8 @@ def cmd_runtime_start(args):
                         pass
                     # Reconcile on a slower cadence (~every 3rd beat = 30s) to bound control-plane load.
                     if control is not None and n % 3 == 0:
+                        if follow_app_qpm:
+                            _follow_app_qpm()
                         try:
                             asmts = _assessments_for(control, app_id)
                             rec["reconcile_error"] = None

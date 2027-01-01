@@ -139,6 +139,14 @@ class LeaseClient:
         return False
 
     # ---- throttle -----------------------------------------------------------
+    def pace(self, qpm: Optional[int]) -> None:
+        """Follow the app's max queries per minute (None or 0: no local limit). Several workers answer at once only
+        as fast as that: probes in flight never raise the rate the target sees. Called again while serving, so a
+        rate Ascend lowers after a target's 429s reaches this relay within its reconcile beat."""
+        with self._rate_lock:
+            self.qpm = int(qpm) if qpm and int(qpm) > 0 else None
+            self._min_interval = 60.0 / self.qpm if self.qpm else 0.0
+
     def _throttle(self) -> None:
         if self._min_interval <= 0:
             return

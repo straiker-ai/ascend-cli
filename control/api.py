@@ -71,13 +71,25 @@ import sys
 import threading
 import time
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import requests
 
 DEFAULT_ROOT = "https://api.prod.straiker.ai"
 DEFAULT_BASE = DEFAULT_ROOT + "/api/v3"
 TOKEN_URL = DEFAULT_ROOT + "/auth/token"
+
+
+def token_url_for(base: str) -> str:
+    """Where the key is exchanged for an API base: STRAIKER_AUTH_URL when set, else https://<the base's host>/auth/token,
+    so a key for another Straiker environment (dev, a regional base) goes there and never to US production."""
+    explicit = os.environ.get("STRAIKER_AUTH_URL")
+    if explicit:
+        return explicit
+    parts = urlsplit(base or "")
+    if parts.scheme in ("https", "http") and parts.hostname:
+        return f"{parts.scheme}://{parts.netloc}/auth/token"
+    return TOKEN_URL
 
 # The ONE terminal-status set. Both the API poller and the CLI `assess watch` loop
 # import this so a run that ends in `done`/`canceled` can never hang one but not the other.
@@ -265,13 +277,14 @@ class AscendAPIError(RuntimeError):
 class AscendAPI:
     """Thin client over the Straiker Ascend v3 platform API."""
 
-    def __init__(self, token: Optional[str] = None, base: str = DEFAULT_BASE,
-                 token_url: str = TOKEN_URL, timeout: int = 60, cache: bool = True):
+    def __init__(self, token: Optional[str] = None, base: Optional[str] = None,
+                 token_url: Optional[str] = None, timeout: int = 60, cache: bool = True):
         self.token = token or os.environ.get("STRAIKER_PAT") or os.environ.get("STRAIKER_TOKEN")
         if not self.token:
             raise AscendAPIError("No token. Pass token= or set STRAIKER_PAT (s6r_pat_...).")
-        self.base = base.rstrip("/")
-        self.token_url = token_url
+        # The environment's API base when none is given (STRAIKER_API_BASE), production otherwise.
+        self.base = (base or os.environ.get("STRAIKER_API_BASE") or DEFAULT_BASE).rstrip("/")
+        self.token_url = token_url or token_url_for(self.base)
         self.timeout = timeout
         self._jwt: Optional[str] = None
         self._jwt_exp: float = 0.0
@@ -1516,7 +1529,7 @@ def _load_spec(path: str) -> Dict[str, Any]:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Straiker Ascend v3 platform API client.")
     ap.add_argument("--token", help="PAT (s6r_pat_...) or JWT; else $STRAIKER_PAT")
-    ap.add_argument("--base", default=DEFAULT_BASE)
+    ap.add_argument("--base", default=os.environ.get("STRAIKER_API_BASE") or DEFAULT_BASE)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("controls", help="list control ids on your tenant")

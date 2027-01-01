@@ -65,8 +65,13 @@ def _safe(name: str) -> str:
 def paths_for(app_id: str) -> Dict[str, Path]:
     base = relays_dir()
     s = _safe(app_id)
-    return {"pid": base / f"{s}.pid", "log": base / f"{s}.log", "status": base / f"{s}.json",
-            "held": base / f"{s}.held.jsonl"}
+    return {"pid": base / f"{s}.pid", "log": base / f"{s}.log", "status": base / f"{s}.json"}
+
+
+def held_path(app_id: str) -> Path:
+    """The probes a relay for this app holds and has not answered (lease_client.replay_held). Kept apart from
+    `paths_for`, which lists the files every relay has: this one exists only while probes are held."""
+    return relays_dir() / f"{_safe(app_id)}.held.jsonl"
 
 
 START_SLACK_S = 5.0              # start times are read in whole seconds, and a file is written just after the spawn
@@ -476,7 +481,7 @@ def forget(app_id: str) -> bool:
     if is_running(app_id):
         return False
     gone = False
-    for k, path in paths_for(app_id).items():
+    for path in [*paths_for(app_id).values(), held_path(app_id)]:
         try:
             path.unlink()
             gone = True

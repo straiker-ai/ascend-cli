@@ -124,5 +124,8 @@ def test_the_relay_started_for_an_app_keeps_its_journal_beside_its_status(monkey
         if str(repo / part) not in sys.path:
             sys.path.insert(0, str(repo / part))
     supervisor = importlib.import_module("supervisor")
-    paths = supervisor.paths_for("aapp_Held1")
-    assert paths["held"].parent == paths["status"].parent and paths["held"].name.endswith(".held.jsonl")
+    monkeypatch.setattr(supervisor, "relays_dir", lambda: tmp_path)
+    held, status = supervisor.held_path("aapp_Held1"), supervisor.paths_for("aapp_Held1")["status"]
+    assert held.parent == status.parent and held.name.endswith(".held.jsonl")
+    held.write_text("{}\n")
+    assert supervisor.forget("aapp_Held1") and not held.exists(), "a deleted app's held probes stay behind"

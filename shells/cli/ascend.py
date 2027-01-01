@@ -3384,7 +3384,7 @@ def cmd_runtime_start(args):
     # 18 s left its run at 34 of 36, still "running" an hour and a half later.
     import supervisor as _S
     _held_for = _relay_app_id(args, key)
-    journal = str(_S.paths_for(_held_for)["held"]) if str(_held_for).startswith("aapp_") else None
+    journal = str(_S.held_path(_held_for)) if str(_held_for).startswith("aapp_") else None
     try:
         client = runtime_run.build_runtime(
             key, args.adapter, args.config, base_url=args.bridge_base,

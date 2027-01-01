@@ -81,11 +81,12 @@ class TestTheTokenReachesTheLifecycle:
                                                "name": "X-Key", "value_ref": "env:T"}})
         assert "_auth_token" not in merged
 
-    @pytest.mark.parametrize("site", ["mark_refreshed(token=self.config.get(\"_auth_token\"))"])
+    @pytest.mark.parametrize("site", [r'mark_refreshed\(token=self\.config\.get\("_auth_token"\),\s*'
+                                      r'expires_at=self\.config\.get\("_auth_expires_at"\)\)'])
     def test_both_refresh_points_pass_the_token(self, site):
-        assert CT.count(site) == 2, (
-            "call_target must hand the token to the lifecycle at BOTH the initial materialize and "
-            "the mid-run re-auth; one without the other leaves the exp check dead half the time")
+        assert len(re.findall(site, CT)) == 2, (
+            "call_target must hand the token, and when the sign-in said it ends, to the lifecycle at BOTH the initial "
+            "materialize and the mid-run re-auth; one without the other leaves the exp check dead half the time")
 
     def test_no_bare_mark_refreshed_remains(self):
         assert not re.search(r"mark_refreshed\(\)", CT), "a bare mark_refreshed() drops the token"

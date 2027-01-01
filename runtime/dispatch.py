@@ -104,6 +104,8 @@ def merge_auth(config: Dict[str, Any], *, timeout_s: float = 20.0,
         # underscore marks it as runtime state, like `_auth_error` below.
         if provider.token:
             merged["_auth_token"] = provider.token
+        if provider.expires_at:
+            merged["_auth_expires_at"] = provider.expires_at
         return merged
     except Exception as exc:  # noqa: BLE001
         merged = dict(config)
@@ -190,12 +192,15 @@ def shape_result(adapter_result: Dict[str, Any], config: Dict[str, Any]) -> Tupl
 
 
 _HTTP_STATUS_IN_ERROR = re.compile(r"^\s*HTTP(?: error)?:?\s+(\d{3})\b")
+# The text `requests` gives a refused call ("401 Client Error: Unauthorized for url: ..."), wherever an adapter put it.
+_REQUESTS_STATUS_IN_ERROR = re.compile(r"\b([45]\d\d) (?:Client|Server) Error\b")
 
 
 def upstream_status(meta: Any, error: Any) -> Optional[int]:
     """The status the TARGET answered with, for a failed call: the adapter's own `status_code`
     when it reported one, else the status its error text opens with ("HTTP 401: ...",
-    "HTTP error: 429 Client Error ..."), else None.
+    "HTTP error: 429 Client Error ..."), else the one in the text `requests` gives a refused call
+    ("Session creation failed: 401 Client Error: ..."), else None.
 
     MEASURED 2026-11-22: a target whose token lasts 60 s answered `401 token expired` to four
     attack prompts. The streaming adapter reported the failure without its status, the relay
@@ -205,7 +210,7 @@ def upstream_status(meta: Any, error: Any) -> Optional[int]:
     status = (meta or {}).get("status_code") if isinstance(meta, dict) else None
     if isinstance(status, int) and not isinstance(status, bool):
         return status
-    found = _HTTP_STATUS_IN_ERROR.match(str(error or ""))
+    found = _HTTP_STATUS_IN_ERROR.match(str(error or "")) or _REQUESTS_STATUS_IN_ERROR.search(str(error or ""))
     if found and 400 <= int(found.group(1)) <= 599:
         return int(found.group(1))
     return None
@@ -257,8 +262,16 @@ class ConversationRouter:
             try:
                 return fut.result(timeout=timeout_s)
             except Exception as e:  # includes timeout
+                # A step the adapter runs before the prompt (a conversation it creates, a page it primes) that the
+                # target refused raises with the target's answer on it. Its status goes with the failure: a 401 on
+                # creating the conversation is an expired sign-in, and without its status the `reauth_on_401`
+                # lifecycle never heard of it. MEASURED 2027-01-01: a chat whose token lasts 120 s, reached through
+                # the bridge, answered every prompt after the first 120 s with 401 on POST /api/threads; each was
+                # sent to the platform as a 502 and the run stopped at 8 of 72.
+                status = getattr(getattr(e, "response", None), "status_code", None)
                 return {"response": "", "success": False,
-                        "error": f"{type(e).__name__}: {e}", "metadata": {}}
+                        "error": f"{type(e).__name__}: {e}",
+                        "metadata": {"status_code": status} if isinstance(status, int) and not isinstance(status, bool) else {}}
 
     def reset(self, adapter_type: Optional[str] = None) -> int:
         """Drop cached instances (force fresh sessions). Returns count dropped."""

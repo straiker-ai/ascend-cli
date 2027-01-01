@@ -9,10 +9,17 @@ prompt (`create.per_prompt`): the probes share nothing, and the relay's own rule
 """
 import importlib
 import queue
+import sys
 import threading
 import time
+from pathlib import Path
 
 import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+for _p in ("control", "runtime", "shells/cli"):
+    if str(REPO / _p) not in sys.path:
+        sys.path.insert(0, str(REPO / _p))
 
 discovery = pytest.importorskip("discovery", reason="runtime/discovery not present")
 call_target = importlib.import_module("call_target")
@@ -129,3 +136,79 @@ def test_the_workers_the_relay_picks_for_it_answer_the_run_several_times_faster(
     workers = call_target.TargetCaller("sse_stream", "inline", config=config).recommended_workers()
     one, picked = seconds_for(1), seconds_for(workers)
     assert one > 2.5 and picked < one / 3, (one, picked)
+
+
+
+# --------------------------------------------------------------------------- the rate the target sees
+def test_several_workers_answer_no_faster_than_the_apps_queries_per_minute():
+    """MEASURED 2027-01-01 on demo2: 10 workers, nothing held locally, an app of 20 queries a minute: 42 messages in the
+    target's busiest minute. Held to the pace, starts are spaced whatever the workers and the dispatch."""
+    starts = []
+
+    def handler(message):
+        starts.append(time.monotonic())
+        return 200, {"response": "ok"}
+    client = lease_client.LeaseClient(api_key="tc-test", handler=handler, max_workers=10, max_probes_per_lease=10)
+    client.pace(600)                                    # one every 0.1 s
+    client._submit_with_retry = lambda *a, **k: None
+    for probe in [{"request_id": f"r{i}", "msg_id": f"m{i}", "message": {"payload": {"body": {"prompt": "p"}}}}
+                  for i in range(8)]:
+        threading.Thread(target=client._process, args=(probe,)).start()
+    deadline = time.monotonic() + 10
+    while len(starts) < 8 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    starts.sort()
+    gaps = [b - a for a, b in zip(starts, starts[1:])]
+    assert len(starts) == 8 and min(gaps) >= 0.09, gaps
+    client.pace(None)
+    assert client._min_interval == 0 and client.qpm is None
+    client.pace(20)
+    assert client._min_interval == 3.0, "a lowered rate (after 429s) takes effect at once"
+
+
+class _Control:
+    def __init__(self, qpm):
+        self.qpm, self.reads = qpm, 0
+
+    def get_app(self, app_id):
+        self.reads += 1
+        return {"data": {"id": app_id, "max_queries_per_minute": self.qpm}}
+
+
+def test_the_relay_follows_the_apps_rate_unless_one_is_given(monkeypatch, tmp_path):
+    import types
+    ascend = importlib.import_module("ascend")
+    api = importlib.import_module("api")
+    run = importlib.import_module("run")
+    supervisor = importlib.import_module("supervisor")
+    paced = []
+
+    class Client:
+        stats, fatal_error, last_probe_ts = {}, None, 0.0
+
+        def pace(self, qpm):
+            paced.append(qpm)
+
+        def run_forever(self):
+            return None
+
+        def stop(self):
+            return None
+    control = _Control(20)
+    monkeypatch.setattr(run, "build_runtime", lambda *a, **k: Client())
+    monkeypatch.setattr(api, "AscendAPI", lambda **k: control)
+    monkeypatch.setattr(supervisor, "is_running", lambda app: True)
+    monkeypatch.setattr(supervisor, "read_status", lambda app: {})
+    monkeypatch.setattr(supervisor, "write_status", lambda app, rec: None)
+    monkeypatch.setattr(ascend, "_assessments_for", lambda c, app: [])
+    monkeypatch.setenv("STRAIKER_PAT", "s6r-test")
+    args = types.SimpleNamespace(api_key="tc-test", adapter="sse_stream", config="inline", bridge_base=None, qpm=None,
+                                 max_workers=None, capture=None, wait_ms=25000, consumer=None, conversation=None,
+                                 log_file=None, status_file=None, app="aapp_PaceTest", no_self_reconcile=False,
+                                 idle_timeout=0, assessment_id=None)
+    monkeypatch.setattr(ascend, "_relay_app_id", lambda a, key: "aapp_PaceTest")
+    ascend.cmd_runtime_start(args)
+    assert paced and paced[0] == 20, "the app's max_queries_per_minute holds the relay from its first probe"
+    paced.clear()
+    ascend.cmd_runtime_start(types.SimpleNamespace(**{**vars(args), "qpm": 12}))
+    assert paced == [], "a --qpm given is kept as it was"

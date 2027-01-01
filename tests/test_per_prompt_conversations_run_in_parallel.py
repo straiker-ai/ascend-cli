@@ -65,7 +65,7 @@ def test_one_conversation_shared_by_every_probe_still_runs_one_at_a_time():
 
 
 class Platform:
-    """A lease service as the platform runs one (iris bridge_capacity): a consumer declares its capacity as the `max` of
+    """A lease service as the platform runs one (the platform's bridge capacity): a consumer declares its capacity as the `max` of
     each lease, the platform keeps at most that many probes in flight for the app, and a probe it dispatches can be
     leased only after a delay (measured: a median 6.2 s; here 0.2 s)."""
 

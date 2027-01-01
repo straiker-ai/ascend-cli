@@ -20,7 +20,8 @@ def build_runtime(api_key: str, adapter: str, config_name: str, *,
                   base_url: str = DEFAULT_BASE_URL, consumer: Optional[str] = None,
                   qpm: Optional[int] = None, max_workers: Optional[int] = None,
                   capture_path: Optional[str] = None,
-                  wait_ms: int = 25000, conversation: Optional[str] = None) -> LeaseClient:
+                  wait_ms: int = 25000, conversation: Optional[str] = None,
+                  journal_path: Optional[str] = None) -> LeaseClient:
     if conversation:
         # A run-level choice (`assess run --conversation`) lands on the loaded config, never on
         # disk: the same target can run single-shot controls per-probe today and a multi-turn set
@@ -41,7 +42,7 @@ def build_runtime(api_key: str, adapter: str, config_name: str, *,
         # the rest were reclaimed and re-run out of order against a session. Leasing exactly
         # `workers` bounds the in-flight set to what the pool processes concurrently.
         max_probes_per_lease=workers,
-        capture_path=capture_path,
+        capture_path=capture_path, journal_path=journal_path,
         consumer=consumer or f"abv2-{adapter}-{config_name}",
     )
     client._caller = caller  # keep a handle for reset/introspection

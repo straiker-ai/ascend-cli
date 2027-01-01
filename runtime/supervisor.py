@@ -107,17 +107,30 @@ def _windows_started(kernel, handle) -> Optional[float]:
     return ((times[0].dwHighDateTime << 32) + times[0].dwLowDateTime) / 1e7 - 11_644_473_600
 
 
+def _ended(pid: int) -> bool:
+    """Linux: whether a process that still has its number has in fact ended. Where nothing reaps orphans (a container
+    with no init), a killed process stays a zombie: signal 0 still reaches it, and its pid file kept the next start
+    refusing with "already running". Its state in /proc says so: Z (zombie) or X (dead)."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        state = Path(f"/proc/{int(pid)}/stat").read_text().rpartition(")")[2].split()[0]
+    except (OSError, ValueError, IndexError, TypeError):
+        return False
+    return state in ("Z", "X", "x")
+
+
 def pid_alive(pid: int) -> bool:
     if sys.platform == "win32":
         # Never os.kill(pid, 0) here: signal 0 is CTRL_C_EVENT on Windows, sent to a whole console.
         return bool(pid and pid > 0 and _windows_process(pid, _windows_alive, denied=True))
     try:
         os.kill(pid, 0)
-        return True
+        return not _ended(pid)
     except ProcessLookupError:
         return False
     except PermissionError:      # exists, owned by someone else
-        return True
+        return not _ended(pid)
     except (OSError, TypeError):
         return False
 

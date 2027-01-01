@@ -13,6 +13,10 @@ them is visible at a glance. A growing Regressions section is a process signal, 
 
 ### Fixed
 
+- **A killed tunnel or bridge that stays a zombie no longer counts as running.** Where nothing reaps orphans (a
+  container with no init), a killed process stays a zombie and signal 0 still reaches it. Its pid file then made the
+  next `tunnel start` refuse with "a tunnel is already running", so a run stayed paused until a person resumed it. On
+  Linux the process's state in /proc (Z or X) now decides; its pid file is cleared and the start goes on.
 - **Every HTTPS call trusts the operating system's certificate store.** On a Windows machine, Python's
   own view of the Windows store holds only the roots already downloaded, so a call could fail with
   CERTIFICATE_VERIFY_FAILED; a company proxy that inspects TLS was not trusted either. The CLI now verifies

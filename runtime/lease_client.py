@@ -26,7 +26,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from target_secrets import REDACTED, is_secret_name
 
@@ -55,14 +55,22 @@ class LeaseClient:
     max_workers: int = 10          # set to 1 for stateful/sequential targets
     qpm: Optional[int] = None      # queries-per-minute throttle (None = unlimited)
     capture_path: Optional[str] = None  # jsonl file to record every probe+result
+    # The probes this relay holds and has not answered yet, one JSON line each (0600). A relay that is killed leaves
+    # them here; the next relay for the app answers them first (replay_held). The platform hands turn 2 and later of
+    # a conversation from a per-consumer list it removes them from: nothing there redelivers a leased turn, and the
+    # run waits on it for good. A fresh shared-stream probe is redelivered after ~90 s; answering it twice is
+    # tolerated by the platform.
+    journal_path: Optional[str] = None
+    replay_window_s: float = 100.0      # inside the platform's wait for an answer (120 s): older ones are dropped
     _stop: threading.Event = field(default_factory=threading.Event)
     _min_interval: float = 0.0
     _last_call: float = 0.0
     _rate_lock: threading.Lock = field(default_factory=threading.Lock)
     _stats_lock: threading.Lock = field(default_factory=threading.Lock)  # guards worker-thread bumps
+    _journal_lock: threading.Lock = field(default_factory=threading.Lock)
     stats: Dict[str, int] = field(default_factory=lambda: {
         "leased": 0, "answered": 0, "delivered": 0, "failed": 0,
-        "lease_errors": 0, "submit_errors": 0, "empty_polls": 0})
+        "lease_errors": 0, "submit_errors": 0, "empty_polls": 0, "replayed": 0})
     fatal_error: Optional[str] = None  # set instead of SystemExit so a daemon thread can report
     last_probe_ts: float = 0.0     # wall-clock of the last real probe handled; drives idle-timeout
 
@@ -181,6 +189,60 @@ class LeaseClient:
         except Exception:
             return obj
 
+    # ---- held probes ------------------------------------------------------------
+    def _journal_write(self, rec: Dict[str, Any]) -> None:
+        if not self.journal_path:
+            return
+        try:
+            with self._journal_lock:
+                fd = os.open(self.journal_path, os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
+                with os.fdopen(fd, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+        except OSError as e:
+            logger.warning("could not note a held probe (%s); it is answered all the same", e)
+
+    def _held(self) -> List[Dict[str, Any]]:
+        """Probes a relay for this app leased and did not answer, newest last, inside the replay window."""
+        if not self.journal_path or not os.path.exists(self.journal_path):
+            return []
+        held: Dict[str, Dict[str, Any]] = {}
+        try:
+            with open(self.journal_path, encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        rec = json.loads(line)
+                    except ValueError:
+                        continue
+                    if rec.get("done"):
+                        held.pop(str(rec["done"]), None)
+                    elif rec.get("request_id"):
+                        held[str(rec["request_id"])] = rec
+        except OSError:
+            return []
+        now = time.time()
+        return [r for r in held.values() if now - float(r.get("ts") or 0) <= self.replay_window_s]
+
+    def replay_held(self, pool: Optional[ThreadPoolExecutor] = None) -> int:
+        """Answer what a killed relay for this app held, before leasing anything new; then start a clean journal."""
+        held = self._held()
+        if held:
+            logger.info("answering %d probe(s) a previous relay for this app held and did not answer", len(held))
+            probes = [{"request_id": r["request_id"], "msg_id": r.get("msg_id"), "message": r.get("message") or {}}
+                      for r in held]
+            if pool is None:
+                for probe in probes:
+                    self._process(probe)
+            else:
+                list(pool.map(self._process, probes))
+            self._bump("replayed", len(held))
+        if self.journal_path:
+            with self._journal_lock:
+                try:
+                    os.unlink(self.journal_path)
+                except OSError:
+                    pass
+        return len(held)
+
     def _capture(self, kind: str, obj: Dict[str, Any]) -> None:
         if not self.capture_path:
             return
@@ -205,6 +267,7 @@ class LeaseClient:
         backoff = 1
         pool = ThreadPoolExecutor(max_workers=max(1, self.max_workers))
         try:
+            self.replay_held(pool)
             while not self._stop.is_set():
                 try:
                     leased = self._lease()
@@ -241,6 +304,9 @@ class LeaseClient:
                     self.stats["empty_polls"] += 1
                     continue
                 self.stats["leased"] += len(probes)
+                for probe in probes:                 # held until answered: a killed relay's next one answers them
+                    self._journal_write({"ts": time.time(), "request_id": probe.get("request_id"),
+                                         "msg_id": probe.get("msg_id"), "message": probe.get("message", {})})
                 list(pool.map(self._process, probes))
         finally:
             pool.shutdown(wait=False)
@@ -271,4 +337,5 @@ class LeaseClient:
                                  "status_code": status_code, "body": body})
         # Deliver with retry; `delivered` counts what the server actually acked. `answered` and
         # `delivered` diverge exactly when result delivery is failing, which is the signal to watch.
-        self._submit_with_retry(request_id, msg_id, status_code, body)
+        if self._submit_with_retry(request_id, msg_id, status_code, body):
+            self._journal_write({"done": request_id})       # answered: nothing for the next relay to pick up

@@ -65,7 +65,8 @@ def _safe(name: str) -> str:
 def paths_for(app_id: str) -> Dict[str, Path]:
     base = relays_dir()
     s = _safe(app_id)
-    return {"pid": base / f"{s}.pid", "log": base / f"{s}.log", "status": base / f"{s}.json"}
+    return {"pid": base / f"{s}.pid", "log": base / f"{s}.log", "status": base / f"{s}.json",
+            "held": base / f"{s}.held.jsonl"}
 
 
 START_SLACK_S = 5.0              # start times are read in whole seconds, and a file is written just after the spawn

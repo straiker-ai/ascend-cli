@@ -3379,12 +3379,18 @@ def cmd_runtime_start(args):
         else:
             _die("no bridge key: pass --api-key, or --app <name> to use a stored key, "
                  "or set $STRAIKER_BRIDGE_API_KEY")
+    # The probes a relay for this app holds and has not answered: a relay that is killed leaves them, and the next
+    # one answers them first (lease_client.replay_held). MEASURED 2027-01-01: a bridge killed mid-run and back in
+    # 18 s left its run at 34 of 36, still "running" an hour and a half later.
+    import supervisor as _S
+    _held_for = _relay_app_id(args, key)
+    journal = str(_S.paths_for(_held_for)["held"]) if str(_held_for).startswith("aapp_") else None
     try:
         client = runtime_run.build_runtime(
             key, args.adapter, args.config, base_url=args.bridge_base,
             qpm=args.qpm, max_workers=args.max_workers, capture_path=args.capture,
             wait_ms=args.wait_ms, consumer=getattr(args, "consumer", None),
-            conversation=getattr(args, "conversation", None))
+            conversation=getattr(args, "conversation", None), journal_path=journal)
     except (FileNotFoundError, ConfigError, json.JSONDecodeError) as e:
         # A bad/missing config is a usage error (exit 3), the same class the CLI-resolved
         # commands use — not a tool crash (exit 1) via the global boundary.
